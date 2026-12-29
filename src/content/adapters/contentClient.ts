@@ -91,7 +91,8 @@ const STATIC_GUESTBOOK: GuestbookEntry[] = [
 export function getApiBaseUrl(): string {
   const raw =
     typeof import.meta !== 'undefined' && import.meta.env
-      ? (import.meta.env.VITE_API_URL as string | undefined)
+      ? ((import.meta.env.VITE_API_BASE_URL as string | undefined) ||
+          (import.meta.env.VITE_API_URL as string | undefined))
       : undefined;
   const envUrl = (raw ?? '').trim().replace(/\/+$/, '');
   if (envUrl) return envUrl;

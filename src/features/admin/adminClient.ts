@@ -25,7 +25,13 @@ function resolveBaseUrl(overrideUrl?: string): string {
   if (custom) return custom;
   const envUrl = getApiBaseUrl();
   if (envUrl) return envUrl;
-  return 'http://127.0.0.1:8000';
+  if (
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ) {
+    return 'http://127.0.0.1:8000';
+  }
+  throw new Error('Backend API URL is not configured (set VITE_API_BASE_URL).');
 }
 
 async function adminFetch<T>(

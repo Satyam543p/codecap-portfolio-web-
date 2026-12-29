@@ -107,7 +107,7 @@ const TECH_OPTIONS = [
 export function AdminPanel() {
   const [token, setToken] = useState<string>(() => readSession(SESSION_TOKEN_KEY));
   const [apiUrl, setApiUrl] = useState<string>(
-    () => readSession(SESSION_API_URL_KEY) || getApiBaseUrl() || 'http://127.0.0.1:8000',
+    () => readSession(SESSION_API_URL_KEY) || getApiBaseUrl(),
   );
   const [tokenDraft, setTokenDraft] = useState('');
   const [tab, setTab] = useState<AdminTab>('profile');
