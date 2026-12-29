@@ -19,6 +19,8 @@ async function prerender() {
   });
 
   const template = readFileSync(join(distDir, 'index.html'), 'utf-8');
+  // Keep a clean SPA shell (empty #root) for non-prerendered routes like /admin
+  writeFileSync(join(distDir, '200.html'), template.replace('<!--ssr-outlet-->', ''), 'utf-8');
   const entryPath = pathToFileURL(join(ssrOutDir, 'entry-server.js')).href;
   const { render } = await import(entryPath);
 
