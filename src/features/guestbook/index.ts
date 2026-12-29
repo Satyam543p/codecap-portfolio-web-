@@ -1,0 +1,1 @@
+export { GuestbookWall } from './GuestbookWall';

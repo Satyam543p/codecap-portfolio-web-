@@ -1,0 +1,85 @@
+import { useCallback, useState } from 'react';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { AdminPage } from './app/AdminPage';
+import { AppShell } from './app/AppShell';
+import { ArcadePage } from './app/ArcadePage';
+import { ContactPage } from './app/ContactPage';
+import { HomePage } from './app/HomePage';
+import { JourneyPage } from './app/JourneyPage';
+import { NotFoundPage } from './app/NotFoundPage';
+import { WorkPage } from './app/WorkPage';
+import { WritingPage } from './app/WritingPage';
+import { projects, type Project } from './content';
+import { useAgentStore } from './features/agent/store';
+
+function AppRoutes() {
+  const [activeProject, setActiveProject] = useState<Project | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const slug = new URLSearchParams(window.location.search).get('project');
+    return projects.find((p) => p.slug === slug) ?? null;
+  });
+
+  const sendToAgent = useAgentStore((s) => s.send);
+
+  const inspectProject = useCallback((project: Project) => {
+    setActiveProject(project);
+    const url = new URL(window.location.href);
+    url.searchParams.set('project', project.slug);
+    window.history.pushState({ project: project.slug }, '', url);
+  }, []);
+
+  const popProject = useCallback(() => {
+    setActiveProject(null);
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('project')) {
+      url.searchParams.delete('project');
+      window.history.pushState({}, '', url);
+    }
+  }, []);
+
+  const handleAskProject = useCallback(
+    (project: Project) => {
+      void sendToAgent(`Tell me about ${project.title}`, {
+        section: 'work',
+        projectSlug: project.slug,
+      });
+    },
+    [sendToAgent]
+  );
+
+  return (
+    <AppShell
+      activeProject={activeProject}
+      onInspectProject={inspectProject}
+      onPopProject={popProject}
+      onAskProject={handleAskProject}
+    >
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route
+          path="/work"
+          element={
+            <WorkPage
+              onInspectProject={inspectProject}
+              onAskProject={handleAskProject}
+            />
+          }
+        />
+        <Route path="/journey" element={<JourneyPage />} />
+        <Route path="/writing" element={<WritingPage />} />
+        <Route path="/contact" element={<ContactPage />} />
+        <Route path="/arcade" element={<ArcadePage />} />
+        <Route path="/admin" element={<AdminPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </AppShell>
+  );
+}
+
+export function App() {
+  return (
+    <BrowserRouter>
+      <AppRoutes />
+    </BrowserRouter>
+  );
+}

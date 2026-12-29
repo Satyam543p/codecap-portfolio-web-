@@ -1,0 +1,31 @@
+@import "tailwindcss";
+@import "./design/tokens.css";
+@import "./design/typography.css";
+
+@theme {
+  --color-paper: var(--paper);
+  --color-sheet: var(--sheet);
+  --color-well: var(--well);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-cobalt: var(--cobalt);
+  --color-on-cobalt: var(--on-cobalt);
+  --color-marigold: var(--marigold);
+  --color-on-marigold: var(--on-marigold);
+  --color-coral: var(--coral);
+
+  --color-neo-yellow: var(--yellow);
+  --color-neo-pink: var(--pink);
+  --color-neo-cyan: var(--cyan);
+  --color-neo-lime: var(--lime);
+  --color-neo-purple: var(--purple);
+  --color-neo-orange: var(--orange);
+
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+  --font-mono: var(--font-mono);
+
+  --radius-control: var(--r-control);
+  --radius-panel: var(--r-panel);
+  --radius-pill: var(--r-pill);
+}

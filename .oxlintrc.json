@@ -1,0 +1,106 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "ignorePatterns": [".agents/**", ".claude/**", "dist/**"],
+  "plugins": ["eslint", "react", "oxc"],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": [
+              "./server",
+              "./server/**",
+              "../server",
+              "../server/**",
+              "../../server",
+              "../../server/**",
+              "../../../server",
+              "../../../server/**",
+              "**/server/**"
+            ],
+            "message": "Boundary violation: src/ must never import from server/."
+          }
+        ]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["src/ui/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "../content",
+                  "../content/**",
+                  "**/content",
+                  "**/content/**",
+                  "../features",
+                  "../features/**",
+                  "**/features",
+                  "**/features/**",
+                  "../sections",
+                  "../sections/**",
+                  "**/sections",
+                  "**/sections/**"
+                ],
+                "message": "Boundary violation: src/ui/ must not import from content, features, or sections."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/features/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "../stack-nav",
+                  "../stack-nav/**",
+                  "../command-line",
+                  "../command-line/**",
+                  "../agent",
+                  "../agent/**",
+                  "../game",
+                  "../game/**",
+                  "../backdrop",
+                  "../backdrop/**",
+                  "../svg-shooter",
+                  "../svg-shooter/**",
+                  "../balance-stack",
+                  "../balance-stack/**",
+                  "../virus-pet",
+                  "../virus-pet/**",
+                  "../code-blaster",
+                  "../code-blaster/**",
+                  "../packet-overclock",
+                  "../packet-overclock/**",
+                  "../github",
+                  "../github/**",
+                  "../guestbook",
+                  "../guestbook/**",
+                  "../admin",
+                  "../admin/**",
+                  "../writing-backdrop",
+                  "../writing-backdrop/**"
+                ],
+                "message": "Boundary violation: features must not import another feature's internals."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

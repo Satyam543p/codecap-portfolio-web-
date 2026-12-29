@@ -1,0 +1,165 @@
+/* Design Tokens — Colorful Dark-Mode Neobrutalism
+ * Dark charcoal canvas with subtle grid lines and high-contrast colorful accents.
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* Live Blueprint Obsidian surfaces & crisp off-white ink */
+  --paper: #0B0E14;
+  --sheet: #121620;
+  --well: #080A0F;
+  --ink: #F8FAFC;
+  --ink-soft: #94A3B8;
+  --border-ink: #050608;
+
+  /* Colorful Neobrutalist accents */
+  --yellow: #FFD43B;
+  --pink: #FF4D8D;
+  --cyan: #22D3EE;
+  --lime: #4ADE80;
+  --purple: #A855F7;
+  --orange: #FB923C;
+
+  /* Semantic mappings */
+  --cobalt: #22D3EE;
+  --on-cobalt: #0B0D12;
+  --marigold: #FFD43B;
+  --on-marigold: #0B0D12;
+  --coral: #FF4D8D;
+
+  /* Shape & borders */
+  --r-control: 8px;
+  --r-panel: 8px;
+  --r-pill: 999px;
+  --bd: 2px solid #2E3444;
+  --bd-dark: 2px solid #050608;
+  --hairline: 1px solid rgb(248 250 252 / 0.12);
+
+  /* Brutalist hard offset shadows */
+  --shadow-hard: 4px 4px 0 #050608;
+  --shadow-hard-hover: 6px 6px 0 #050608;
+  --shadow-hard-yellow: 4px 4px 0 var(--yellow);
+  --shadow-hard-pink: 4px 4px 0 var(--pink);
+  --shadow-hard-lime: 4px 4px 0 var(--lime);
+
+  /* Smoked Glass (floating docks & palettes) */
+  --glass-bg: rgb(24 27 34 / 0.84);
+  --glass-border: 2px solid #2E3444;
+  --glass-highlight: rgb(255 255 255 / 0.08);
+  --glass-shadow: inset 0 1px 0 var(--glass-highlight), 0 10px 28px rgb(0 0 0 / 0.45);
+
+  /* Tactile recessed / raised controls */
+  --raised: -2px -2px 6px rgb(255 255 255 / 0.04), 3px 3px 0 #050608;
+  --pressed: inset 2px 2px 5px rgb(0 0 0 / 0.6), inset -1px -1px 3px rgb(255 255 255 / 0.05);
+}
+
+/* Subtle charcoal grid canvas */
+.bg-grid-canvas {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(to right, rgb(248 250 252 / 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(248 250 252 / 0.045) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+/* Global accessible focus ring */
+:where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 3px;
+}
+
+/* Material utility classes */
+.mat-brutal {
+  background: var(--sheet);
+  border: var(--bd);
+  border-radius: var(--r-panel);
+  box-shadow: var(--shadow-hard);
+}
+
+.mat-glass {
+  background: var(--sheet);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .mat-glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(14px) saturate(1.2);
+  }
+}
+
+.mat-neu {
+  background: var(--sheet);
+  border: 2px solid #2E3444;
+  border-radius: var(--r-control);
+  box-shadow: var(--raised);
+}
+
+@keyframes float-bob {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(3deg);
+  }
+}
+
+.animate-float-bob {
+  animation: float-bob 4.5s ease-in-out infinite;
+}
+
+@keyframes spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin-slow {
+  animation: spin-slow 18s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-bob,
+  .animate-spin-slow {
+    animation: none;
+  }
+}
+
+/* Sleek dark-theme scrollbars site-wide (replaces generic OS grey bars) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(148 163 184 / 0.28) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgb(148 163 184 / 0.28);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(34 211 238 / 0.65);
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}

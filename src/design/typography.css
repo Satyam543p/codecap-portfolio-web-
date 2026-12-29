@@ -1,0 +1,62 @@
+/* Typography — Self-hosted via Fontsource
+ * Display: Bricolage Grotesque Variable (700, -0.025em, line-height 1.0)
+ * Body: Atkinson Hyperlegible Next Variable (400/600, line-height 1.6, max 65ch)
+ * Mono: IBM Plex Mono (400/500)
+ * Scale: 13 / 15 / 17 / 21 / 28 / 40 / clamp(48px, 8vw, 104px)
+ */
+
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/atkinson-hyperlegible-next';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+
+:root {
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-body: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --text-xs: 0.8125rem;  /* 13px */
+  --text-sm: 0.9375rem;  /* 15px */
+  --text-base: 1.0625rem; /* 17px */
+  --text-lg: 1.3125rem;  /* 21px */
+  --text-xl: 1.75rem;    /* 28px */
+  --text-2xl: 2.5rem;    /* 40px */
+  --text-display: clamp(3rem, 8vw, 6.5rem); /* 48px..104px */
+}
+
+html {
+  font-family: var(--font-body);
+  font-size: 16px;
+  background-color: var(--paper);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: 1.6;
+  background-color: var(--paper);
+  color: var(--ink);
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1;
+}
+
+.font-mono-data {
+  font-family: var(--font-mono);
+}
+
+.prose-measure {
+  max-width: 65ch;
+}
+
+section[id] {
+  scroll-margin-top: 2rem;
+}

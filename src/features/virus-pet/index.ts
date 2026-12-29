@@ -1,0 +1,1 @@
+export { CuteVirusEntity } from './CuteVirusEntity';
