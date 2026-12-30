@@ -313,8 +313,12 @@ export function CuteVirusEntity() {
       const pt = pointOnRectPerimeter(rect, sim.t);
 
       const lerp = isSprinting ? 0.28 : 0.16;
-      sim.currentX += (pt.x - sim.currentX) * lerp;
-      sim.currentY += (pt.y - sim.currentY) * lerp;
+      const maxX = Math.max(8, window.innerWidth - 56);
+      const maxY = Math.max(80, window.innerHeight - (window.innerWidth < 768 ? 132 : 76));
+      const targetX = Math.max(8, Math.min(maxX, pt.x));
+      const targetY = Math.max(76, Math.min(maxY, pt.y));
+      sim.currentX += (targetX - sim.currentX) * lerp;
+      sim.currentY += (targetY - sim.currentY) * lerp;
 
       setRenderPos({ x: sim.currentX, y: sim.currentY });
       setWalkPhase(sim.phase);
@@ -355,7 +359,8 @@ export function CuteVirusEntity() {
   const legB = Math.cos(walkPhase) * 4.5;
   const bodyBob = popping ? -12 : jumping ? -14 : Math.abs(Math.sin(walkPhase)) * -2.5;
   const bodyTilt = jumping ? -10 * facing : Math.sin(walkPhase) * 4.5;
-  const bodyScale = popping ? 1.18 : jumping ? 1.08 : 1;
+  const mobileScale = viewportWidth < 768 ? 0.78 : 1;
+  const bodyScale = (popping ? 1.18 : jumping ? 1.08 : 1) * mobileScale;
 
   // Keep speech bubble inside viewport horizontally
   const bubbleAlignClass =
@@ -375,7 +380,7 @@ export function CuteVirusEntity() {
       style={{
         transform: `translate3d(${renderPos.x}px, ${renderPos.y + bodyBob}px, 0) rotate(${bodyTilt}deg) scale(${bodyScale})`,
       }}
-      className="fixed top-0 left-0 z-40 hidden md:block group cursor-pointer focus-visible:outline-2 focus-visible:outline-neo-yellow will-change-transform transition-[scale] duration-150"
+      className="fixed top-0 left-0 z-40 block group cursor-pointer focus-visible:outline-2 focus-visible:outline-neo-yellow will-change-transform transition-[scale] duration-150"
     >
       {/* Crisp, Unclipped Speech Bubble */}
       <span
