@@ -138,4 +138,14 @@ describe('CODE BLASTER engine', () => {
     expect(state.flashResetMs).toBe(220);
     expect(state.viruses.find((v) => v.id === 20)).toBeUndefined();
   });
+
+  it('unlocks Dual Laser at Wave 2 and Tri-Shot Overclock at Wave 4', () => {
+    const start = blasterReducer(createInitialBlasterState(), { type: 'START' }, () => 0.5);
+
+    const wave2 = blasterReducer({ ...start, wave: 2, bullets: [] }, { type: 'FIRE' }, () => 0.5);
+    expect(wave2.bullets).toHaveLength(2);
+
+    const wave4 = blasterReducer({ ...start, wave: 4, bullets: [] }, { type: 'FIRE' }, () => 0.5);
+    expect(wave4.bullets).toHaveLength(3);
+  });
 });

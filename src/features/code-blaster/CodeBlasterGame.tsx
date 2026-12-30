@@ -283,18 +283,28 @@ export function CodeBlasterGame() {
           );
         })}
 
+        {/* Wave-Up Milestone Banner */}
+        {state.waveBannerMs > 0 && state.waveBannerText && (
+          <div className="pointer-events-none absolute inset-x-0 top-16 z-20 flex justify-center px-4">
+            <div className="rounded-full border-2 border-[#050608] bg-[#FFD43B] px-4 py-1.5 font-mono text-xs font-black tracking-wide text-[#0B0D12] shadow-[4px_4px_0_#FF4D8D] animate-bounce">
+              {state.waveBannerText}
+            </div>
+          </div>
+        )}
+
         {/* Virus Enemies */}
         {state.viruses.map((v) => {
           const maxHp = v.maxHp ?? 1;
           const isFlashing = (v.hitFlashMs ?? 0) > 0;
           const jitterX = isFlashing ? ((v.hitFlashMs ?? 0) % 2 === 0 ? -3 : 3) : 0;
+          const enemyScale = v.isBoss ? 1.38 : v.isMini ? 0.76 : 1;
           return (
             <div
               key={v.id}
               style={{
                 left: `${v.x}%`,
                 top: `${v.y}%`,
-                transform: `translate(calc(-50% + ${jitterX}px), -50%) scale(${v.isMini ? 0.76 : 1})`,
+                transform: `translate(calc(-50% + ${jitterX}px), -50%) scale(${enemyScale})`,
               }}
               className="pointer-events-none absolute flex flex-col items-center"
             >
@@ -302,7 +312,7 @@ export function CodeBlasterGame() {
                 className="mb-0.5 rounded px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#0B0E14]"
                 style={{ backgroundColor: isFlashing ? '#FFFFFF' : v.color }}
               >
-                {v.isMini ? 'miniPtr' : v.kind}
+                {v.isBoss ? 'BOSS // KernelPanic' : v.isMini ? 'miniPtr' : v.kind}
                 {v.hp > 1 ? ` ×${v.hp}` : ''}
               </div>
               {maxHp > 1 && (
@@ -405,16 +415,30 @@ export function CodeBlasterGame() {
               className="mb-0.5 h-3.5 w-3.5 rounded-full bg-[#FFD43B] shadow-[0_0_16px_#22D3EE]"
             />
           )}
-          <div className="h-3 w-2 rounded-t bg-[#22D3EE] border-x border-t border-[#0B0E14]" />
+          {state.wave >= 2 ? (
+            <div className="flex items-center gap-6">
+              <div className="h-3 w-1.5 rounded-t bg-[#22D3EE] border-x border-t border-[#0B0E14]" />
+              {state.wave >= 4 && (
+                <div className="h-3.5 w-2 rounded-t bg-[#FF4D8D] border-x border-t border-[#0B0E14]" />
+              )}
+              <div className="h-3 w-1.5 rounded-t bg-[#22D3EE] border-x border-t border-[#0B0E14]" />
+            </div>
+          ) : (
+            <div className="h-3 w-2 rounded-t bg-[#22D3EE] border-x border-t border-[#0B0E14]" />
+          )}
           <div
             className={`flex items-center gap-1 rounded-xl border-2 px-3 py-1.5 font-mono text-[11px] font-black text-[#0B0E14] shadow-[3px_3px_0_#000] ${
               state.shieldMs > 0
                 ? 'border-[#4ADE80] bg-[#FFD43B] ring-2 ring-[#4ADE80]/60'
-                : 'border-[#0B0E14] bg-[#FFD43B]'
+                : state.wave >= 4
+                  ? 'border-[#FF4D8D] bg-[#FFD43B] ring-2 ring-[#FF4D8D]/50'
+                  : state.wave >= 2
+                    ? 'border-[#22D3EE] bg-[#FFD43B]'
+                    : 'border-[#0B0E14] bg-[#FFD43B]'
             }`}
           >
             <span>{'{'}</span>
-            <span>CODE_TURRET</span>
+            <span>{state.wave >= 4 ? 'OVERCLOCK' : state.wave >= 2 ? 'DUAL_TURRET' : 'CODE_TURRET'}</span>
             <span>{'}'}</span>
           </div>
         </div>
@@ -441,6 +465,9 @@ export function CodeBlasterGame() {
             <div>
               <span className="text-[9px] uppercase text-slate-400 mr-1">Wave</span>
               <span className="font-bold text-[#4ADE80]">#{state.wave}</span>
+              <span className="ml-1.5 hidden sm:inline rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-bold text-[#FFD43B]">
+                {state.wave >= 4 ? 'TRI-SHOT' : state.wave >= 2 ? 'DUAL' : 'MK-I'}
+              </span>
             </div>
             <span className="h-3 w-px bg-white/15" aria-hidden="true" />
             <div className="flex items-center gap-1" aria-label={`Lives: ${state.lives}`}>

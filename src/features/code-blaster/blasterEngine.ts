@@ -1,4 +1,4 @@
-export type VirusKind = 'SyntaxError' | 'NullPtr' | 'SegFault' | 'InfiniteLoop';
+export type VirusKind = 'SyntaxError' | 'NullPtr' | 'SegFault' | 'InfiniteLoop' | 'KernelPanic';
 
 export type PowerUpKind = 'try/catch' | 'async/await' | 'git reset';
 
@@ -6,6 +6,7 @@ export interface CodeBullet {
   id: number;
   x: number; // 0..100
   y: number; // 0..100 (moves upward toward 0)
+  vx?: number;
   token: string;
 }
 
@@ -21,6 +22,7 @@ export interface VirusEnemy {
   maxHp?: number;
   hitFlashMs?: number;
   isMini?: boolean;
+  isBoss?: boolean;
 }
 
 export interface PowerUpDrop {
@@ -73,6 +75,8 @@ export interface BlasterState {
   bestScore: number;
   lives: number;
   wave: number;
+  waveBannerText: string | null;
+  waveBannerMs: number;
   spawnAccumulatorMs: number;
   fireCooldownMs: number;
   nextId: number;
@@ -96,6 +100,7 @@ const VIRUS_COLORS: Record<VirusKind, string> = {
   NullPtr: '#FFD43B',
   SegFault: '#FB923C',
   InfiniteLoop: '#A855F7',
+  KernelPanic: '#EF4444',
 };
 
 export function getBlasterMultiplier(streak: number): number {
@@ -133,6 +138,8 @@ export function createInitialBlasterState(bestScore = 0): BlasterState {
     bestScore,
     lives: MAX_LIVES,
     wave: 1,
+    waveBannerText: null,
+    waveBannerMs: 0,
     spawnAccumulatorMs: 0,
     fireCooldownMs: 0,
     nextId: 1,
@@ -260,8 +267,61 @@ export function blasterReducer(
 
     case 'FIRE': {
       if (state.status !== 'playing' || state.fireCooldownMs > 0) return state;
-      const token =
+      const baseToken =
         CODE_TOKENS[state.nextId % CODE_TOKENS.length] ?? 'return;';
+      if (state.wave >= 4) {
+        return {
+          ...state,
+          fireCooldownMs: 110,
+          muzzleFlashMs: 85,
+          turretRecoilMs: 95,
+          bullets: [
+            ...state.bullets,
+            { id: state.nextId, x: state.playerX, y: 84, vx: 0, token: baseToken },
+            {
+              id: state.nextId + 1,
+              x: Math.max(4, state.playerX - 3),
+              y: 85,
+              vx: -14,
+              token: CODE_TOKENS[(state.nextId + 1) % CODE_TOKENS.length] ?? '0xFF',
+            },
+            {
+              id: state.nextId + 2,
+              x: Math.min(96, state.playerX + 3),
+              y: 85,
+              vx: 14,
+              token: CODE_TOKENS[(state.nextId + 2) % CODE_TOKENS.length] ?? 'fix()',
+            },
+          ],
+          nextId: state.nextId + 3,
+        };
+      }
+      if (state.wave >= 2) {
+        return {
+          ...state,
+          fireCooldownMs: 125,
+          muzzleFlashMs: 85,
+          turretRecoilMs: 95,
+          bullets: [
+            ...state.bullets,
+            {
+              id: state.nextId,
+              x: Math.max(4, state.playerX - 2.4),
+              y: 84,
+              vx: 0,
+              token: baseToken,
+            },
+            {
+              id: state.nextId + 1,
+              x: Math.min(96, state.playerX + 2.4),
+              y: 84,
+              vx: 0,
+              token: CODE_TOKENS[(state.nextId + 1) % CODE_TOKENS.length] ?? 'free()',
+            },
+          ],
+          nextId: state.nextId + 2,
+        };
+      }
       return {
         ...state,
         fireCooldownMs: 135,
@@ -269,7 +329,7 @@ export function blasterReducer(
         turretRecoilMs: 95,
         bullets: [
           ...state.bullets,
-          { id: state.nextId, x: state.playerX, y: 84, token },
+          { id: state.nextId, x: state.playerX, y: 84, vx: 0, token: baseToken },
         ],
         nextId: state.nextId + 1,
       };
@@ -286,14 +346,20 @@ export function blasterReducer(
       let slowMoMs = Math.max(0, state.slowMoMs - action.dtMs);
       let shieldMs = Math.max(0, state.shieldMs - action.dtMs);
       let flashResetMs = Math.max(0, state.flashResetMs - action.dtMs);
+      let waveBannerMs = Math.max(0, state.waveBannerMs - action.dtMs);
+      let waveBannerText = waveBannerMs > 0 ? state.waveBannerText : null;
       const nextTilt = Math.abs(state.turretTilt) < 0.08 ? 0 : state.turretTilt * 0.84;
 
       const enemyTimeScale = slowMoMs > 0 ? 0.42 : 1;
 
-      // Advance bullets upward
+      // Advance bullets upward (with optional spread vx on Wave 4+ Tri-Shot)
       const movedBullets = state.bullets
-        .map((b) => ({ ...b, y: b.y - 84 * dtSec }))
-        .filter((b) => b.y > 0);
+        .map((b) => ({
+          ...b,
+          x: b.x + (b.vx ?? 0) * dtSec,
+          y: b.y - 84 * dtSec,
+        }))
+        .filter((b) => b.y > 0 && b.x > 0 && b.x < 100);
 
       // Advance viruses with wall bounce
       const movedViruses = state.viruses.map((v) => {
@@ -350,7 +416,7 @@ export function blasterReducer(
       for (const v of movedViruses) {
         let hp = v.hp;
         let wasHit = false;
-        const hitRadius = v.isMini ? 6.2 : 7.5;
+        const hitRadius = v.isBoss ? 10.5 : v.isMini ? 6.2 : 7.5;
         for (const b of movedBullets) {
           if (hitBulletIds.has(b.id)) continue;
           if (Math.abs(b.x - v.x) < hitRadius && Math.abs(b.y - v.y) < hitRadius) {
@@ -364,11 +430,18 @@ export function blasterReducer(
         if (hp <= 0) {
           streak += 1;
           const mult = getBlasterMultiplier(streak);
-          const pts = (v.isMini ? 10 : 15) * mult;
+          const pts = (v.isBoss ? 120 : v.isMini ? 10 : 15) * mult;
           score += pts;
-          screenShakeMs = Math.max(screenShakeMs, 110);
+          screenShakeMs = Math.max(screenShakeMs, v.isBoss ? 240 : 110);
 
-          const burst = createBurstSparks(nextId, v.x, v.y, v.color, v.isMini ? 4 : 7, rng);
+          const burst = createBurstSparks(
+            nextId,
+            v.x,
+            v.y,
+            v.color,
+            v.isBoss ? 14 : v.isMini ? 4 : 7,
+            rng,
+          );
           nextSparks.push(...burst.sparks);
           nextId = burst.nextId;
 
@@ -376,9 +449,13 @@ export function blasterReducer(
             id: nextId,
             x: v.x,
             y: Math.max(8, v.y - 3),
-            text: mult > 1 ? `+${pts} · ${mult}x!` : `+${pts}`,
-            color: mult >= 4 ? '#FFD43B' : '#4ADE80',
-            lifeMs: 650,
+            text: v.isBoss
+              ? `BOSS DOWN +${pts}!`
+              : mult > 1
+                ? `+${pts} · ${mult}x!`
+                : `+${pts}`,
+            color: v.isBoss ? '#FFD43B' : mult >= 4 ? '#FFD43B' : '#4ADE80',
+            lifeMs: v.isBoss ? 1100 : 650,
           });
           nextId += 1;
 
@@ -414,7 +491,7 @@ export function blasterReducer(
               }
             );
             nextId += 2;
-          } else if (!v.isMini && rng() < 0.14) {
+          } else if (v.isBoss || (!v.isMini && rng() < 0.14)) {
             const pKind = POWERUP_KINDS[Math.floor(rng() * POWERUP_KINDS.length)] ?? 'try/catch';
             newPowerUps.push({
               id: nextId,
@@ -572,6 +649,33 @@ export function blasterReducer(
       }
 
       const wave = 1 + Math.floor(score / 250);
+      if (wave > state.wave) {
+        waveBannerMs = 2400;
+        if (wave === 2) {
+          waveBannerText = 'WAVE 2 // DUAL LASER UNLOCKED!';
+        } else if (wave === 4) {
+          waveBannerText = 'WAVE 4 // TRI-SHOT OVERCLOCK!';
+        } else if (wave % 3 === 0) {
+          waveBannerText = `WAVE ${wave} // KERNEL PANIC BOSS!`;
+          const bossHp = 5 + wave;
+          activeViruses.push({
+            id: nextId,
+            kind: 'KernelPanic',
+            x: 50,
+            y: 8,
+            vx: 11,
+            vy: 6.5,
+            color: VIRUS_COLORS.KernelPanic,
+            hp: bossHp,
+            maxHp: bossHp,
+            hitFlashMs: 0,
+            isBoss: true,
+          });
+          nextId += 1;
+        } else {
+          waveBannerText = `WAVE ${wave} // SURGE LEVEL UP!`;
+        }
+      }
       const spawnInterval = Math.max(450, 1200 - wave * 90);
       let spawnAcc = state.spawnAccumulatorMs + action.dtMs * enemyTimeScale;
 
@@ -588,6 +692,8 @@ export function blasterReducer(
         bestScore,
         lives,
         wave,
+        waveBannerText,
+        waveBannerMs,
         turretTilt: nextTilt,
         turretRecoilMs: nextRecoil,
         muzzleFlashMs: nextMuzzle,

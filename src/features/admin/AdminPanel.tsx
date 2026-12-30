@@ -2385,6 +2385,106 @@ export function AdminPanel() {
           if (guestbookFilter === 'approved') return g.approved;
           return true;
         });
+        const isCreatorEntry = (g: GuestbookEntry) =>
+          Boolean(g.pinned) || g.author.trim().toLowerCase().includes('satyam');
+        const creatorEntries = visibleEntries.filter(isCreatorEntry);
+        const visitorEntries = visibleEntries.filter((g) => !isCreatorEntry(g));
+
+        const renderGuestbookCard = (g: GuestbookEntry) => {
+          const isConfirmingDelete = confirmDeleteGuestbookId === g.id;
+          return (
+            <div
+              key={g.id}
+              className={`p-5 rounded-2xl bg-[#121620] border-2 flex flex-wrap items-center justify-between gap-4 ${
+                g.pinned ? 'border-neo-yellow' : 'border-[#2E3444]'
+              }`}
+            >
+              <div className="space-y-1.5 max-w-2xl">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Chip tone={g.approved ? 'lime' : 'marigold'}>
+                    {g.approved ? 'APPROVED' : 'PENDING'}
+                  </Chip>
+                  {g.pinned && <Chip tone="marigold">PINNED</Chip>}
+                  <span className="font-mono-data text-xs text-neo-cyan font-bold">
+                    {g.author}
+                    {g.roleOrOrg ? ` · ${g.roleOrOrg}` : ''}
+                  </span>
+                </div>
+                <p className="font-mono-data text-xs text-ink">{g.message}</p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={g.pinned ? 'yellow' : 'neu'}
+                  disabled={saving}
+                  onClick={() => void handlePinGuestbook(g.id, !g.pinned)}
+                >
+                  {g.pinned ? (
+                    <PinOff className="h-3.5 w-3.5" />
+                  ) : (
+                    <Pin className="h-3.5 w-3.5" />
+                  )}
+                  {g.pinned ? 'Unpin' : 'Pin'}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="neu"
+                  disabled={saving}
+                  onClick={() => setEditingGuestbook(g)}
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  Edit
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={g.approved ? 'neu' : 'lime'}
+                  disabled={saving}
+                  onClick={() => void handleApproveGuestbook(g.id, !g.approved)}
+                >
+                  <Check className="h-3.5 w-3.5" />
+                  {g.approved ? 'Hide' : 'Approve'}
+                </Button>
+                {isConfirmingDelete ? (
+                  <div className="inline-flex items-center gap-1.5">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="pink"
+                      disabled={saving}
+                      onClick={() => void handleDeleteGuestbook(g.id)}
+                    >
+                      Confirm Delete
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      disabled={saving}
+                      onClick={() => setConfirmDeleteGuestbookId(null)}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="pink"
+                    disabled={saving}
+                    onClick={() => setConfirmDeleteGuestbookId(g.id)}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Delete
+                  </Button>
+                )}
+              </div>
+            </div>
+          );
+        };
 
         return (
           <div className="space-y-4">
@@ -2515,101 +2615,34 @@ export function AdminPanel() {
                 No {guestbookFilter === 'all' ? '' : `${guestbookFilter} `}guestbook entries.
               </p>
             ) : (
-              visibleEntries.map((g) => {
-                const isConfirmingDelete = confirmDeleteGuestbookId === g.id;
-                return (
-                  <div
-                    key={g.id}
-                    className={`p-5 rounded-2xl bg-[#121620] border-2 flex flex-wrap items-center justify-between gap-4 ${
-                      g.pinned ? 'border-neo-yellow' : 'border-[#2E3444]'
-                    }`}
-                  >
-                    <div className="space-y-1.5 max-w-2xl">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Chip tone={g.approved ? 'lime' : 'marigold'}>
-                          {g.approved ? 'APPROVED' : 'PENDING'}
-                        </Chip>
-                        {g.pinned && <Chip tone="marigold">PINNED</Chip>}
-                        <span className="font-mono-data text-xs text-neo-cyan font-bold">
-                          {g.author}
-                          {g.roleOrOrg ? ` · ${g.roleOrOrg}` : ''}
-                        </span>
-                      </div>
-                      <p className="font-mono-data text-xs text-ink">{g.message}</p>
+              <div className="space-y-6">
+                {creatorEntries.length > 0 && (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2 font-mono-data text-xs font-bold uppercase tracking-wider text-neo-yellow">
+                      <Pin className="h-3.5 w-3.5" />
+                      <span>Creator / Pinned Comments ({creatorEntries.length})</span>
                     </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant={g.pinned ? 'yellow' : 'neu'}
-                        disabled={saving}
-                        onClick={() => void handlePinGuestbook(g.id, !g.pinned)}
-                      >
-                        {g.pinned ? (
-                          <PinOff className="h-3.5 w-3.5" />
-                        ) : (
-                          <Pin className="h-3.5 w-3.5" />
-                        )}
-                        {g.pinned ? 'Unpin' : 'Pin'}
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="neu"
-                        disabled={saving}
-                        onClick={() => setEditingGuestbook(g)}
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                        Edit
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant={g.approved ? 'neu' : 'lime'}
-                        disabled={saving}
-                        onClick={() => void handleApproveGuestbook(g.id, !g.approved)}
-                      >
-                        <Check className="h-3.5 w-3.5" />
-                        {g.approved ? 'Hide' : 'Approve'}
-                      </Button>
-                      {isConfirmingDelete ? (
-                        <div className="inline-flex items-center gap-1.5">
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="pink"
-                            disabled={saving}
-                            onClick={() => void handleDeleteGuestbook(g.id)}
-                          >
-                            Confirm Delete
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            disabled={saving}
-                            onClick={() => setConfirmDeleteGuestbookId(null)}
-                          >
-                            Cancel
-                          </Button>
-                        </div>
-                      ) : (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="pink"
-                          disabled={saving}
-                          onClick={() => setConfirmDeleteGuestbookId(g.id)}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          Delete
-                        </Button>
-                      )}
+                    <div className="space-y-3">
+                      {creatorEntries.map(renderGuestbookCard)}
                     </div>
                   </div>
-                );
-              })
+                )}
+
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2 font-mono-data text-xs font-bold uppercase tracking-wider text-neo-cyan">
+                    <span>Visitor Comments ({visitorEntries.length})</span>
+                  </div>
+                  {visitorEntries.length === 0 ? (
+                    <p className="font-mono-data text-xs text-ink-soft">
+                      No visitor comments in this filter.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {visitorEntries.map(renderGuestbookCard)}
+                    </div>
+                  )}
+                </div>
+              </div>
             )}
           </div>
         );
