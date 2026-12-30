@@ -78,23 +78,11 @@ export async function fetchAdminSnapshot(
   posts: Post[];
   guestbook: GuestbookEntry[];
 }> {
-  const base = resolveBaseUrl(baseUrlOverride);
-  const [contentRes, posts, guestbook] = await Promise.all([
-    fetch(`${base}/api/v1/content`, { headers: { Accept: 'application/json' } }),
-    adminFetch<Post[]>('/api/v1/admin/posts', token, {}, baseUrlOverride),
-    adminFetch<GuestbookEntry[]>(
-      '/api/v1/admin/guestbook',
-      token,
-      {},
-      baseUrlOverride,
-    ),
-  ]);
-
-  if (!contentRes.ok) {
-    throw new Error(`Failed to load /api/v1/content (HTTP ${contentRes.status})`);
-  }
-  const content = (await contentRes.json()) as AdminContentBundle;
-  return { content, posts, guestbook };
+  return adminFetch<{
+    content: AdminContentBundle;
+    posts: Post[];
+    guestbook: GuestbookEntry[];
+  }>('/api/v1/admin/snapshot', token, {}, baseUrlOverride);
 }
 
 export function saveAdminProfile(
