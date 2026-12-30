@@ -11,6 +11,7 @@ import {
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   fetchGuestbook,
+  getInitialGuestbook,
   submitGuestbookEntry,
 } from '../../content/adapters/contentClient';
 import type { GuestbookEntry } from '../../content/schema';
@@ -329,7 +330,9 @@ function writeSessionNotes(notes: GuestbookEntry[]): void {
 }
 
 export function GuestbookWall() {
-  const [entries, setEntries] = useState<GuestbookEntry[]>([]);
+  const [entries, setEntries] = useState<GuestbookEntry[]>(
+    () => getInitialGuestbook()?.entries ?? [],
+  );
   const [sessionNotes, setSessionNotes] = useState<GuestbookEntry[]>(() => readSessionNotes());
   const [author, setAuthor] = useState('');
   const [handleOrSite, setHandleOrSite] = useState('');

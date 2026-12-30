@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom';
+import { prefetchRoute } from '../../lib/prefetch';
 
 const DOCK_ITEMS = [
   { to: '/', label: 'HOME', dot: 'bg-neo-yellow' },
@@ -20,6 +21,8 @@ export function BottomDock() {
             key={item.to}
             to={item.to}
             end={item.to === '/'}
+            onTouchStart={() => prefetchRoute(item.to)}
+            onFocus={() => prefetchRoute(item.to)}
             className={({ isActive }) =>
               `inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-full font-mono-data text-[10px] font-bold transition-all duration-150 whitespace-nowrap ${
                 isActive

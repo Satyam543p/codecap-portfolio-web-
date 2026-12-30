@@ -182,10 +182,20 @@ export async function fetchPublishedPosts(): Promise<{
   }
 }
 
+let cachedGuestbook: { entries: GuestbookEntry[]; source: 'api' | 'static' } | null = null;
+
+export function getInitialGuestbook(): {
+  entries: GuestbookEntry[];
+  source: 'api' | 'static';
+} | null {
+  return cachedGuestbook;
+}
+
 export async function fetchGuestbook(): Promise<{
   entries: GuestbookEntry[];
   source: 'api' | 'static';
 }> {
+  if (cachedGuestbook) return cachedGuestbook;
   const base = getApiBaseUrl();
   if (!base) return { entries: STATIC_GUESTBOOK, source: 'static' };
 
@@ -195,7 +205,8 @@ export async function fetchGuestbook(): Promise<{
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const entries = z.array(GuestbookEntrySchema).parse(await res.json());
-    return { entries, source: 'api' };
+    cachedGuestbook = { entries, source: 'api' };
+    return cachedGuestbook;
   } catch {
     return { entries: STATIC_GUESTBOOK, source: 'static' };
   }
@@ -234,5 +245,6 @@ export async function submitGuestbookEntry(input: {
     throw new Error(`Failed to submit guestbook entry (HTTP ${res.status})`);
   }
   const entry = GuestbookEntrySchema.parse(await res.json());
+  cachedGuestbook = null;
   return { entry, persisted: true };
 }

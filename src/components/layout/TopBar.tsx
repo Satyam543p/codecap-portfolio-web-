@@ -1,5 +1,6 @@
 import { Command, Sparkles, Zap } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
+import { prefetchRoute } from '../../lib/prefetch';
 
 export interface TopBarProps {
   onOpenArcade: () => void;
@@ -45,6 +46,8 @@ export function TopBar({
               key={item.to}
               to={item.to}
               end={item.to === '/'}
+              onMouseEnter={() => prefetchRoute(item.to)}
+              onFocus={() => prefetchRoute(item.to)}
               className={({ isActive }) =>
                 `inline-flex items-center gap-2 px-4 py-1.5 rounded-full font-mono-data text-xs font-bold transition-all duration-150 active:translate-y-0.5 ${
                   isActive
@@ -73,6 +76,8 @@ export function TopBar({
           <button
             type="button"
             onClick={onOpenArcade}
+            onMouseEnter={() => prefetchRoute('/arcade')}
+            onFocus={() => prefetchRoute('/arcade')}
             aria-label="Play Code Blaster arcade game"
             className="inline-flex items-center gap-1 md:gap-1.5 px-2.5 md:px-3 py-1.5 md:py-2 rounded-full bg-[#121620]/90 backdrop-blur-md text-ink border-2 border-neo-cyan shadow-[2px_2px_0_#22D3EE] md:shadow-[3px_3px_0_#22D3EE] font-mono-data text-[11px] md:text-xs font-bold hover:-translate-y-0.5 active:translate-y-0.5 transition-transform duration-100 cursor-pointer whitespace-nowrap"
           >
