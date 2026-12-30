@@ -17,26 +17,51 @@ export type ContributionDay = z.infer<typeof ContributionDaySchema>;
 
 export interface GitHubActivity {
   totalLastYear: number;
+  publicRepos: number;
   days: ContributionDay[];
   live: boolean;
 }
+
+const GitHubUserSchema = z.object({
+  public_repos: z.number().optional(),
+});
 
 export async function fetchGitHubActivity(
   username: string,
   signal?: AbortSignal
 ): Promise<GitHubActivity> {
-  const res = await fetch(
-    `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(username)}?y=last`,
-    { signal }
-  );
-  if (!res.ok) {
-    throw new Error(`GitHub contributions HTTP ${res.status}`);
+  const [contribRes, userRes] = await Promise.all([
+    fetch(
+      `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(username)}?y=last`,
+      { signal }
+    ),
+    fetch(`https://api.github.com/users/${encodeURIComponent(username)}`, {
+      signal,
+    }).catch(() => null),
+  ]);
+
+  if (!contribRes.ok) {
+    throw new Error(`GitHub contributions HTTP ${contribRes.status}`);
   }
-  const raw: unknown = await res.json();
+  const raw: unknown = await contribRes.json();
   const parsed = ContributionsResponseSchema.parse(raw);
+
+  let publicRepos = 28;
+  if (userRes && userRes.ok) {
+    try {
+      const userJson: unknown = await userRes.json();
+      const parsedUser = GitHubUserSchema.safeParse(userJson);
+      if (parsedUser.success && typeof parsedUser.data.public_repos === 'number') {
+        publicRepos = parsedUser.data.public_repos;
+      }
+    } catch {
+      // Keep fallback count
+    }
+  }
 
   return {
     totalLastYear: parsed.total.lastYear ?? 112,
+    publicRepos,
     days: parsed.contributions,
     live: true,
   };

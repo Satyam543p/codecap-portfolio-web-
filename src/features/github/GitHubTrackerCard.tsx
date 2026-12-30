@@ -43,6 +43,7 @@ interface HoveredCell {
 
 export function GitHubTrackerCard() {
   const [total, setTotal] = useState(112);
+  const [publicRepos, setPublicRepos] = useState(28);
   const [days, setDays] = useState<ContributionDay[]>(() => buildFallbackDays());
   const [hovered, setHovered] = useState<HoveredCell | null>(null);
   const [isLive, setIsLive] = useState(false);
@@ -52,6 +53,7 @@ export function GitHubTrackerCard() {
     fetchGitHubActivity('Satyam543p', controller.signal)
       .then((data) => {
         setTotal(data.totalLastYear);
+        setPublicRepos(data.publicRepos);
         setDays(data.days.slice(-DAYS_COUNT));
         setIsLive(true);
       })
@@ -91,7 +93,7 @@ export function GitHubTrackerCard() {
             @Satyam543p
           </span>
           <span className="font-mono-data text-xs sm:text-sm font-bold text-ink tabular-nums">
-            {total} contributions <span className="text-neo-cyan">·</span> 26 public repos
+            {total} contributions <span className="text-neo-cyan">·</span> {publicRepos} public repos
           </span>
           {isLive && (
             <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-neo-lime/40 bg-neo-lime/10 font-mono-data text-[10px] font-bold text-neo-lime">
@@ -178,7 +180,7 @@ export function GitHubTrackerCard() {
         <div className="lg:col-span-5 rounded-2xl border-2 border-[#2E3444] bg-[#0B0E14]/95 p-4 space-y-3.5 shadow-[3px_3px_0_#050608]">
           <div className="flex items-center justify-between font-mono-data text-[11px]">
             <span className="text-neo-cyan font-bold tracking-wide">BUILD TELEMETRY</span>
-            <span className="text-ink-soft">26 REPOS · 2024–2026</span>
+            <span className="text-ink-soft">{publicRepos} REPOS · 2024–2026</span>
           </div>
 
           <div className="space-y-1">
