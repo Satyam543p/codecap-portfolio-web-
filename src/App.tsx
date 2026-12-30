@@ -1,6 +1,5 @@
-import { useCallback, useState } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { AdminPage } from './app/AdminPage';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AppShell } from './app/AppShell';
 import { ArcadePage } from './app/ArcadePage';
 import { ContactPage } from './app/ContactPage';
@@ -11,6 +10,18 @@ import { WorkPage } from './app/WorkPage';
 import { WritingPage } from './app/WritingPage';
 import { projects, type Project } from './content';
 import { useAgentStore } from './features/agent/store';
+
+const AdminPage = lazy(() =>
+  import('./app/AdminPage').then((m) => ({ default: m.AdminPage })),
+);
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [pathname]);
+  return null;
+}
 
 function AppRoutes() {
   const [activeProject, setActiveProject] = useState<Project | null>(() => {
@@ -54,6 +65,7 @@ function AppRoutes() {
       onPopProject={popProject}
       onAskProject={handleAskProject}
     >
+      <ScrollToTop />
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route
@@ -69,7 +81,20 @@ function AppRoutes() {
         <Route path="/writing" element={<WritingPage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/arcade" element={<ArcadePage />} />
-        <Route path="/admin" element={<AdminPage />} />
+        <Route
+          path="/admin"
+          element={
+            <Suspense
+              fallback={
+                <div className="mx-auto max-w-4xl px-4 py-16 font-mono-data text-sm text-ink-soft">
+                  Loading CMS…
+                </div>
+              }
+            >
+              <AdminPage />
+            </Suspense>
+          }
+        />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </AppShell>

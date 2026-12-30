@@ -148,10 +148,46 @@ export async function fetchPostEngagement(slug: string): Promise<PostEngagement>
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = (await res.json()) as { likesCount: number; comments: PostComment[] };
+
+    // Silently migrate any pre-DB localStorage comments (non-seed) once when visitor returns
+    const existingKeys = new Set(
+      data.comments.map((c) => `${c.author.trim().toLowerCase()}::${c.text.trim()}`),
+    );
+    const pendingLocal = local.comments.filter(
+      (c) =>
+        !c.id.startsWith('c-seed-') &&
+        c.id.startsWith('c-') &&
+        !existingKeys.has(`${c.author.trim().toLowerCase()}::${c.text.trim()}`),
+    );
+    let mergedComments = data.comments;
+    if (pendingLocal.length > 0) {
+      const migrated: PostComment[] = [];
+      for (const item of [...pendingLocal].reverse()) {
+        try {
+          const postRes = await fetch(
+            `${base}/api/v1/posts/${encodeURIComponent(slug)}/comments`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+              body: JSON.stringify({ author: item.author.trim(), text: item.text.trim() }),
+            },
+          );
+          if (postRes.ok) {
+            migrated.unshift((await postRes.json()) as PostComment);
+          }
+        } catch {
+          // Ignore migration errors for individual items
+        }
+      }
+      if (migrated.length > 0) {
+        mergedComments = [...migrated, ...data.comments];
+      }
+    }
+
     const next: PostEngagement = {
       liked: local.liked,
       likesCount: data.likesCount,
-      comments: data.comments,
+      comments: mergedComments,
     };
     const all = loadAll();
     all[slug] = next;
