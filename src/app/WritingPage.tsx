@@ -16,10 +16,11 @@ import { MarkdownRenderer } from '../components/ui/MarkdownRenderer';
 import { WritingCoverVisual } from '../components/ui/WritingCoverVisual';
 import { fetchPublishedPosts, getInitialPosts } from '../content/adapters/contentClient';
 import {
-  addPostComment,
-  editPostComment,
+  addPostCommentRemote,
+  editPostCommentRemote,
+  fetchAllPostEngagements,
   getPostEngagement,
-  togglePostLike,
+  togglePostLikeRemote,
   type PostEngagement,
 } from '../content/adapters/postEngagement';
 import type { Post } from '../content/schema';
@@ -213,6 +214,10 @@ export function WritingPage() {
         initial[p.slug] = getPostEngagement(p.slug);
       }
       setEngagementMap(initial);
+      void fetchAllPostEngagements(res.posts.map((p) => p.slug)).then((liveMap) => {
+        if (!active) return;
+        setEngagementMap(liveMap);
+      });
     });
     return () => {
       active = false;
@@ -242,36 +247,45 @@ export function WritingPage() {
     );
   }, [posts, activeTag, dateFilter, exactDate]);
 
-  const handleToggleLike = (slug: string) => {
-    const updated = togglePostLike(slug);
+  const handleToggleLike = async (slug: string) => {
+    const updated = await togglePostLikeRemote(slug);
     setEngagementMap((prev) => ({ ...prev, [slug]: updated }));
   };
 
-  const handleAddComment = (e: FormEvent, slug: string) => {
+  const handleAddComment = async (e: FormEvent, slug: string) => {
     e.preventDefault();
     if (!commentAuthor.trim() || !commentText.trim()) return;
     const chosenShape = replyShape === 'random' ? pickRandomShape() : replyShape;
     const encodedText = `[${replyMood}|${chosenShape}] ${commentText.trim()}`;
-    const updated = addPostComment(slug, commentAuthor, encodedText);
-    setEngagementMap((prev) => ({ ...prev, [slug]: updated }));
-    const newest = updated.comments[0];
-    if (newest) {
-      const nextIds = [newest.id, ...myReplyIds];
-      setMyReplyIds(nextIds);
-      try {
-        window.sessionStorage.setItem('codecap-my-writing-replies', JSON.stringify(nextIds));
-      } catch {
-        // ignore storage errors
+    try {
+      const updated = await addPostCommentRemote(slug, commentAuthor, encodedText);
+      setEngagementMap((prev) => ({ ...prev, [slug]: updated }));
+      const newest = updated.comments[0];
+      if (newest) {
+        const nextIds = [newest.id, ...myReplyIds];
+        setMyReplyIds(nextIds);
+        try {
+          window.sessionStorage.setItem('codecap-my-writing-replies', JSON.stringify(nextIds));
+        } catch {
+          // ignore storage errors
+        }
       }
+      setCommentText('');
+    } catch {
+      // Keep input intact if network request fails
     }
-    setCommentText('');
   };
 
-  const handleSaveReplyEdit = (slug: string, commentId: string, originalRaw: string, idx: number) => {
+  const handleSaveReplyEdit = async (
+    slug: string,
+    commentId: string,
+    originalRaw: string,
+    idx: number,
+  ) => {
     if (!editingReplyText.trim()) return;
     const parsed = extractMoodShapeAndText(originalRaw, idx);
     const encoded = `[${parsed.mood}|${parsed.shape}] ${editingReplyText.trim()}`;
-    const updated = editPostComment(slug, commentId, encoded);
+    const updated = await editPostCommentRemote(slug, commentId, encoded);
     setEngagementMap((prev) => ({ ...prev, [slug]: updated }));
     setEditingReplyId(null);
     setEditingReplyText('');

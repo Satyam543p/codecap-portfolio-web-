@@ -1,4 +1,5 @@
 import { readStorage, writeStorage } from '../../lib/storage';
+import { getApiBaseUrl } from './contentClient';
 
 export interface PostComment {
   id: string;
@@ -134,4 +135,122 @@ export function editPostComment(
   all[slug] = next;
   saveAll(all);
   return next;
+}
+
+export async function fetchPostEngagement(slug: string): Promise<PostEngagement> {
+  const local = getPostEngagement(slug);
+  const base = getApiBaseUrl();
+  if (!base) return local;
+
+  try {
+    const res = await fetch(`${base}/api/v1/posts/${encodeURIComponent(slug)}/engagement`, {
+      headers: { Accept: 'application/json' },
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = (await res.json()) as { likesCount: number; comments: PostComment[] };
+    const next: PostEngagement = {
+      liked: local.liked,
+      likesCount: data.likesCount,
+      comments: data.comments,
+    };
+    const all = loadAll();
+    all[slug] = next;
+    saveAll(all);
+    return next;
+  } catch {
+    return local;
+  }
+}
+
+export async function fetchAllPostEngagements(
+  slugs: string[],
+): Promise<Record<string, PostEngagement>> {
+  const entries = await Promise.all(
+    slugs.map(async (slug) => [slug, await fetchPostEngagement(slug)] as const),
+  );
+  return Object.fromEntries(entries);
+}
+
+export async function togglePostLikeRemote(slug: string): Promise<PostEngagement> {
+  const optimistic = togglePostLike(slug);
+  const base = getApiBaseUrl();
+  if (!base) return optimistic;
+
+  try {
+    const res = await fetch(`${base}/api/v1/posts/${encodeURIComponent(slug)}/like`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ delta: optimistic.liked ? 1 : -1 }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = (await res.json()) as { likesCount: number };
+    const synced: PostEngagement = { ...optimistic, likesCount: data.likesCount };
+    const all = loadAll();
+    all[slug] = synced;
+    saveAll(all);
+    return synced;
+  } catch {
+    return optimistic;
+  }
+}
+
+export async function addPostCommentRemote(
+  slug: string,
+  author: string,
+  text: string,
+): Promise<PostEngagement> {
+  const base = getApiBaseUrl();
+  if (!base) return addPostComment(slug, author, text);
+
+  const res = await fetch(`${base}/api/v1/posts/${encodeURIComponent(slug)}/comments`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ author: author.trim(), text: text.trim() }),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to post comment (HTTP ${res.status})`);
+  }
+  const created = (await res.json()) as PostComment;
+  const all = loadAll();
+  const current = getPostEngagement(slug);
+  const synced: PostEngagement = {
+    ...current,
+    comments: [created, ...current.comments],
+  };
+  all[slug] = synced;
+  saveAll(all);
+  return synced;
+}
+
+export async function editPostCommentRemote(
+  slug: string,
+  commentId: string,
+  newText: string,
+): Promise<PostEngagement> {
+  const base = getApiBaseUrl();
+  if (!base) return editPostComment(slug, commentId, newText);
+
+  try {
+    const res = await fetch(
+      `${base}/api/v1/posts/${encodeURIComponent(slug)}/comments/${encodeURIComponent(commentId)}`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ text: newText.trim() }),
+      },
+    );
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const updatedComment = (await res.json()) as PostComment;
+    const all = loadAll();
+    const current = getPostEngagement(slug);
+    const synced: PostEngagement = {
+      ...current,
+      comments: current.comments.map((c) => (c.id === commentId ? updatedComment : c)),
+    };
+    all[slug] = synced;
+    saveAll(all);
+    return synced;
+  } catch {
+    return editPostComment(slug, commentId, newText);
+  }
 }
