@@ -1,4 +1,11 @@
-export type VirusKind = 'SyntaxError' | 'NullPtr' | 'SegFault' | 'InfiniteLoop' | 'KernelPanic';
+export type VirusKind =
+  | 'SyntaxError'
+  | 'NullPtr'
+  | 'SegFault'
+  | 'InfiniteLoop'
+  | 'MemoryLeak'
+  | 'GoldenByte'
+  | 'KernelPanic';
 
 export type PowerUpKind = 'try/catch' | 'async/await' | 'git reset';
 
@@ -77,6 +84,9 @@ export interface BlasterState {
   wave: number;
   waveBannerText: string | null;
   waveBannerMs: number;
+  unlockedAchievements: string[];
+  achievementToast: string | null;
+  achievementToastMs: number;
   spawnAccumulatorMs: number;
   fireCooldownMs: number;
   nextId: number;
@@ -89,6 +99,7 @@ const VIRUS_KINDS: readonly VirusKind[] = [
   'NullPtr',
   'SegFault',
   'InfiniteLoop',
+  'MemoryLeak',
 ];
 const POWERUP_KINDS: readonly PowerUpKind[] = [
   'try/catch',
@@ -100,8 +111,24 @@ const VIRUS_COLORS: Record<VirusKind, string> = {
   NullPtr: '#FFD43B',
   SegFault: '#FB923C',
   InfiniteLoop: '#A855F7',
+  MemoryLeak: '#22D3EE',
+  GoldenByte: '#FACC15',
   KernelPanic: '#EF4444',
 };
+
+const SCORE_ACHIEVEMENTS: readonly {
+  score: number;
+  id: string;
+  label: string;
+  reward?: 'shield' | 'life';
+}[] = [
+  { score: 100, id: 'first-blood', label: '100 PTS // FIRST BLOOD!' },
+  { score: 250, id: 'dual-laser', label: '250 PTS // DUAL LASER UNLOCKED!' },
+  { score: 500, id: 'kernel-hunter', label: '500 PTS // +SHIELD GRANTED!', reward: 'shield' },
+  { score: 1000, id: 'overclocked', label: '1000 PTS // TRI-SHOT OVERCLOCK!' },
+  { score: 1500, id: 'speed-demon', label: '1500 PTS // +1 LIFE RESTORED!', reward: 'life' },
+  { score: 2000, id: 'kernel-wizard', label: '2000 PTS // KERNEL WIZARD!' },
+];
 
 export function getBlasterMultiplier(streak: number): number {
   if (streak >= 16) return 8;
@@ -140,6 +167,9 @@ export function createInitialBlasterState(bestScore = 0): BlasterState {
     wave: 1,
     waveBannerText: null,
     waveBannerMs: 0,
+    unlockedAchievements: [],
+    achievementToast: null,
+    achievementToastMs: 0,
     spawnAccumulatorMs: 0,
     fireCooldownMs: 0,
     nextId: 1,
@@ -157,6 +187,23 @@ export type BlasterAction =
   | { type: 'TICK'; dtMs: number };
 
 function spawnVirus(id: number, wave: number, rng: () => number): VirusEnemy {
+  // Rare GoldenByte bonus comet from Wave 2+
+  if (wave >= 2 && rng() < 0.09) {
+    const goRight = rng() > 0.5;
+    return {
+      id,
+      kind: 'GoldenByte',
+      x: goRight ? 10 : 90,
+      y: 12 + Math.round(rng() * 18),
+      vx: (goRight ? 1 : -1) * (28 + Math.min(14, wave * 1.5)),
+      vy: 6,
+      color: VIRUS_COLORS.GoldenByte,
+      hp: 1,
+      maxHp: 1,
+      hitFlashMs: 0,
+    };
+  }
+
   const kind = VIRUS_KINDS[Math.floor(rng() * VIRUS_KINDS.length)] ?? 'SyntaxError';
   const x = 10 + Math.round(rng() * 80);
 
@@ -172,6 +219,22 @@ function spawnVirus(id: number, wave: number, rng: () => number): VirusEnemy {
       color: VIRUS_COLORS[kind],
       hp: 1,
       maxHp: 1,
+      hitFlashMs: 0,
+    };
+  }
+
+  if (kind === 'MemoryLeak') {
+    // Zig-zag sine-wave drifter
+    return {
+      id,
+      kind,
+      x,
+      y: 4,
+      vx: (rng() > 0.5 ? 1 : -1) * 18,
+      vy: 12 + Math.min(14, wave * 1.6),
+      color: VIRUS_COLORS.MemoryLeak,
+      hp: 2,
+      maxHp: 2,
       hitFlashMs: 0,
     };
   }
@@ -348,6 +411,8 @@ export function blasterReducer(
       let flashResetMs = Math.max(0, state.flashResetMs - action.dtMs);
       let waveBannerMs = Math.max(0, state.waveBannerMs - action.dtMs);
       let waveBannerText = waveBannerMs > 0 ? state.waveBannerText : null;
+      let achievementToastMs = Math.max(0, state.achievementToastMs - action.dtMs);
+      let achievementToast = achievementToastMs > 0 ? state.achievementToast : null;
       const nextTilt = Math.abs(state.turretTilt) < 0.08 ? 0 : state.turretTilt * 0.84;
 
       const enemyTimeScale = slowMoMs > 0 ? 0.42 : 1;
@@ -361,9 +426,11 @@ export function blasterReducer(
         }))
         .filter((b) => b.y > 0 && b.x > 0 && b.x < 100);
 
-      // Advance viruses with wall bounce
+      // Advance viruses with wall bounce (plus sine zig-zag for MemoryLeak)
       const movedViruses = state.viruses.map((v) => {
-        let nx = v.x + v.vx * dtSec * enemyTimeScale;
+        const waveOffsetVx =
+          v.kind === 'MemoryLeak' ? Math.sin((v.y + v.id * 17) * 0.16) * 24 : v.vx;
+        let nx = v.x + waveOffsetVx * dtSec * enemyTimeScale;
         let nvx = v.vx;
         if (nx <= 8) {
           nx = 8;
@@ -430,7 +497,16 @@ export function blasterReducer(
         if (hp <= 0) {
           streak += 1;
           const mult = getBlasterMultiplier(streak);
-          const pts = (v.isBoss ? 120 : v.isMini ? 10 : 15) * mult;
+          const pts =
+            (v.isBoss
+              ? 120
+              : v.kind === 'GoldenByte'
+                ? 75
+                : v.kind === 'MemoryLeak'
+                  ? 25
+                  : v.isMini
+                    ? 10
+                    : 15) * mult;
           score += pts;
           screenShakeMs = Math.max(screenShakeMs, v.isBoss ? 240 : 110);
 
@@ -491,7 +567,7 @@ export function blasterReducer(
               }
             );
             nextId += 2;
-          } else if (v.isBoss || (!v.isMini && rng() < 0.14)) {
+          } else if (v.isBoss || v.kind === 'GoldenByte' || (!v.isMini && rng() < 0.14)) {
             const pKind = POWERUP_KINDS[Math.floor(rng() * POWERUP_KINDS.length)] ?? 'try/catch';
             newPowerUps.push({
               id: nextId,
@@ -648,6 +724,21 @@ export function blasterReducer(
         };
       }
 
+      const unlockedAchievements = [...state.unlockedAchievements];
+      for (const ach of SCORE_ACHIEVEMENTS) {
+        if (score >= ach.score && !unlockedAchievements.includes(ach.id)) {
+          unlockedAchievements.push(ach.id);
+          achievementToast = ach.label;
+          achievementToastMs = 2800;
+          if (ach.reward === 'shield') {
+            shieldMs = Math.max(shieldMs, 5000);
+          } else if (ach.reward === 'life') {
+            if (lives < MAX_LIVES) lives += 1;
+            else shieldMs = Math.max(shieldMs, 5000);
+          }
+        }
+      }
+
       const wave = 1 + Math.floor(score / 250);
       if (wave > state.wave) {
         waveBannerMs = 2400;
@@ -694,6 +785,9 @@ export function blasterReducer(
         wave,
         waveBannerText,
         waveBannerMs,
+        unlockedAchievements,
+        achievementToast,
+        achievementToastMs,
         turretTilt: nextTilt,
         turretRecoilMs: nextRecoil,
         muzzleFlashMs: nextMuzzle,

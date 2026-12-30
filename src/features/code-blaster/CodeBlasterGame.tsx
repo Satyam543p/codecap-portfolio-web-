@@ -76,6 +76,7 @@ export function CodeBlasterGame() {
   });
   const prevScoreRef = useRef(state.score);
   const prevLivesRef = useRef(state.lives);
+  const prevAchCountRef = useRef(state.unlockedAchievements.length);
 
   // Persist best score
   useEffect(() => {
@@ -84,13 +85,20 @@ export function CodeBlasterGame() {
     }
   }, [state.bestScore]);
 
-  // Audio feedback on score/hit changes
+  // Audio feedback on score/hit/achievement changes
   useEffect(() => {
     if (state.score > prevScoreRef.current) {
       playSynthTone(audioCtxRef, soundEnabled, 660, 0.09, 'triangle', 0.05);
     }
     prevScoreRef.current = state.score;
   }, [state.score, soundEnabled]);
+
+  useEffect(() => {
+    if (state.unlockedAchievements.length > prevAchCountRef.current) {
+      playSynthTone(audioCtxRef, soundEnabled, 880, 0.18, 'triangle', 0.06);
+    }
+    prevAchCountRef.current = state.unlockedAchievements.length;
+  }, [state.unlockedAchievements.length, soundEnabled]);
 
   useEffect(() => {
     if (state.lives < prevLivesRef.current) {
@@ -188,6 +196,34 @@ export function CodeBlasterGame() {
 
   const multiplier = getBlasterMultiplier(state.streak);
   const rank = getBlasterRank(state.score);
+  const biome =
+    state.score >= 1200
+      ? {
+          name: 'HYPERVOID',
+          bgClass: 'bg-[#061511]',
+          gridColor: 'rgba(74,222,128,0.16)',
+          accent: '#4ADE80',
+        }
+      : state.score >= 600
+        ? {
+            name: 'INFERNO',
+            bgClass: 'bg-[#170813]',
+            gridColor: 'rgba(255,77,141,0.16)',
+            accent: '#FF4D8D',
+          }
+        : state.score >= 250
+          ? {
+              name: 'CYBER',
+              bgClass: 'bg-[#090E24]',
+              gridColor: 'rgba(96,165,250,0.16)',
+              accent: '#60A5FA',
+            }
+          : {
+              name: 'NEON GRID',
+              bgClass: 'bg-[#070A10]',
+              gridColor: 'rgba(34,211,238,0.12)',
+              accent: '#22D3EE',
+            };
   const shakeX =
     state.screenShakeMs > 0 ? ((state.screenShakeMs % 4) - 1.5) * 2.2 : 0;
   const shakeY =
@@ -205,7 +241,7 @@ export function CodeBlasterGame() {
           fireCode();
         }
       }}
-      className="relative h-full w-full select-none overflow-hidden bg-[#070A10] touch-none"
+      className={`relative h-full w-full select-none overflow-hidden ${biome.bgClass} transition-colors duration-700 touch-none`}
     >
       {/* Shakeable Playfield Layer */}
       <div
@@ -214,13 +250,12 @@ export function CodeBlasterGame() {
         }}
         className="relative h-full w-full transition-transform duration-75"
       >
-        {/* Subtle blueprint scan grid */}
+        {/* Subtle blueprint scan grid (shifts color per score biome) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-25"
+          className="pointer-events-none absolute inset-0 opacity-30 transition-all duration-700"
           style={{
-            backgroundImage:
-              'linear-gradient(to right, rgba(34,211,238,0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(34,211,238,0.12) 1px, transparent 1px)',
+            backgroundImage: `linear-gradient(to right, ${biome.gridColor} 1px, transparent 1px), linear-gradient(to bottom, ${biome.gridColor} 1px, transparent 1px)`,
             backgroundSize: '36px 36px',
           }}
         />
@@ -283,14 +318,20 @@ export function CodeBlasterGame() {
           );
         })}
 
-        {/* Wave-Up Milestone Banner */}
-        {state.waveBannerMs > 0 && state.waveBannerText && (
+        {/* Wave-Up & Score Achievement Banners */}
+        {(state.achievementToastMs > 0 && state.achievementToast) ? (
+          <div className="pointer-events-none absolute inset-x-0 top-16 z-20 flex justify-center px-4">
+            <div className="rounded-full border-2 border-[#050608] bg-[#4ADE80] px-4 py-1.5 font-mono text-xs font-black tracking-wide text-[#0B0D12] shadow-[4px_4px_0_#FFD43B] animate-bounce">
+              ★ ACHIEVEMENT: {state.achievementToast}
+            </div>
+          </div>
+        ) : state.waveBannerMs > 0 && state.waveBannerText ? (
           <div className="pointer-events-none absolute inset-x-0 top-16 z-20 flex justify-center px-4">
             <div className="rounded-full border-2 border-[#050608] bg-[#FFD43B] px-4 py-1.5 font-mono text-xs font-black tracking-wide text-[#0B0D12] shadow-[4px_4px_0_#FF4D8D] animate-bounce">
               {state.waveBannerText}
             </div>
           </div>
-        )}
+        ) : null}
 
         {/* Virus Enemies */}
         {state.viruses.map((v) => {
@@ -468,6 +509,17 @@ export function CodeBlasterGame() {
               <span className="ml-1.5 hidden sm:inline rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-bold text-[#FFD43B]">
                 {state.wave >= 4 ? 'TRI-SHOT' : state.wave >= 2 ? 'DUAL' : 'MK-I'}
               </span>
+              <span
+                className="ml-1.5 hidden md:inline rounded px-1.5 py-0.5 text-[9px] font-bold border"
+                style={{ borderColor: `${biome.accent}66`, color: biome.accent }}
+              >
+                {biome.name}
+              </span>
+              {state.unlockedAchievements.length > 0 && (
+                <span className="ml-1.5 rounded bg-[#4ADE80]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#4ADE80]">
+                  ★ {state.unlockedAchievements.length}
+                </span>
+              )}
             </div>
             <span className="h-3 w-px bg-white/15" aria-hidden="true" />
             <div className="flex items-center gap-1" aria-label={`Lives: ${state.lives}`}>
