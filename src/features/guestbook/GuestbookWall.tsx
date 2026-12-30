@@ -407,7 +407,7 @@ export function GuestbookWall() {
       setNotice({
         kind: 'ok',
         text: persisted
-          ? `Note sent (${CHAT_SHAPES[finalShape].label} shape)! You can edit it below during this session while it awaits approval.`
+          ? `Note posted live (${CHAT_SHAPES[finalShape].label} shape)! You can edit it below during this session.`
           : `Note added in ${CHAT_SHAPES[finalShape].label} shape! You can edit it below during this session.`,
       });
     } catch {
@@ -442,11 +442,11 @@ export function GuestbookWall() {
       : e.id === 'seed-1' || (idx === rawOthers.length - 1 && e.author === 'Satyam Pandey'),
   );
   const pinnedIds = new Set(pinnedEntries.map((p) => p.id));
-  const combinedEntries = [
-    ...pinnedEntries,
+  const visitorEntries = [
     ...sessionNotes,
     ...rawOthers.filter((e) => !pinnedIds.has(e.id)),
   ];
+  const combinedEntries = [...pinnedEntries, ...visitorEntries];
 
   return (
     <section
@@ -649,9 +649,71 @@ export function GuestbookWall() {
           )}
         </form>
 
-        {/* Right: Connected Sculptural Commit Stream */}
-        <ul className="lg:col-span-7 relative border-l-2 border-[#2E3444] pl-4 sm:pl-7 space-y-4 sm:space-y-6 ml-2 sm:ml-3">
-          {combinedEntries.map((entry, idx) => {
+        {/* Right: Creator Pinned Note(s) + Connected Visitor Commit Stream */}
+        <div className="lg:col-span-7 space-y-6">
+          {pinnedEntries.length > 0 && (
+            <div className="space-y-2.5">
+              <div className="flex items-center gap-2 font-mono-data text-[11px] font-bold uppercase tracking-wider text-neo-yellow">
+                <Pin className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Creator // Pinned</span>
+              </div>
+              <ul className="space-y-3">
+                {pinnedEntries.map((entry, idx) => {
+                  const { mood: entryMood, text } = extractMoodShapeAndText(
+                    entry.message,
+                    idx,
+                  );
+                  const moodMeta = MOOD_META[entryMood];
+                  return (
+                    <li
+                      key={entry.id}
+                      className="relative border-2 bg-[#0f131d] !p-3.5 sm:!p-5 space-y-1.5 sm:space-y-2.5 rounded-[24px] sm:rounded-[32px] rounded-tl-md border-neo-yellow shadow-[4px_4px_0_#FFD43B] sm:shadow-[5px_5px_0_#FFD43B]"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            aria-label={moodMeta.label}
+                            style={{ backgroundColor: moodMeta.bg }}
+                            className="inline-flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg sm:rounded-xl -rotate-6 border-2 border-[#050608] shadow-[2px_2px_0_#050608]"
+                          >
+                            <MoodSvg mood={entryMood} />
+                          </span>
+                          <div className="font-mono-data text-xs">
+                            <span className="text-neo-yellow font-bold">{entry.author}</span>
+                            {entry.roleOrOrg ? (
+                              <span className="text-ink-soft"> · {entry.roleOrOrg}</span>
+                            ) : null}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-neo-yellow text-[#0B0D12] border border-[#050608] font-mono-data text-[10px] font-extrabold">
+                            <Pin className="h-2.5 w-2.5" aria-hidden="true" />
+                            PINNED
+                          </span>
+                          <span className="font-mono-data text-[11px] text-ink-soft">
+                            {entry.createdAt.slice(0, 10)}
+                          </span>
+                        </div>
+                      </div>
+                      <p className="text-[13px] sm:text-sm leading-snug sm:leading-relaxed text-ink/95 pl-0.5">
+                        {text}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
+          <div className="space-y-3">
+            {pinnedEntries.length > 0 && (
+              <div className="flex items-center gap-2 pt-1 font-mono-data text-[11px] font-bold uppercase tracking-wider text-ink-soft">
+                <span>Visitor Feedback ({visitorEntries.length})</span>
+                <span className="h-px flex-1 bg-[#2E3444]" aria-hidden="true" />
+              </div>
+            )}
+            <ul className="relative border-l-2 border-[#2E3444] pl-4 sm:pl-7 space-y-4 sm:space-y-6 ml-2 sm:ml-3">
+              {visitorEntries.map((entry, idx) => {
             const { mood: entryMood, shape: shapeKey, text } = extractMoodShapeAndText(
               entry.message,
               idx,
@@ -799,6 +861,8 @@ export function GuestbookWall() {
             </li>
           )}
         </ul>
+          </div>
+        </div>
       </div>
     </section>
   );
