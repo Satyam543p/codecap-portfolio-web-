@@ -181,7 +181,9 @@ export function WritingPage() {
   const [dateFilter, setDateFilter] = useState<DateFilterKey>('all');
   const [exactDate, setExactDate] = useState<string>('');
   const [readingSlug, setReadingSlug] = useState<string | null>(null);
+  const [mobileRepliesOpen, setMobileRepliesOpen] = useState(false);
   const [inlineReplySlug, setInlineReplySlug] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(() => initialPosts.source !== 'api');
   const [engagementMap, setEngagementMap] = useState<Record<string, PostEngagement>>(() => {
     const initial: Record<string, PostEngagement> = {};
     for (const p of initialPosts.posts) {
@@ -214,20 +216,19 @@ export function WritingPage() {
 
   useEffect(() => {
     let active = true;
-    void fetchPublishedPosts().then((res) => {
-      if (!active) return;
-      setPosts(res.posts);
-      setSource(res.source);
-      const initial: Record<string, PostEngagement> = {};
-      for (const p of res.posts) {
-        initial[p.slug] = getPostEngagement(p.slug);
-      }
-      setEngagementMap(initial);
-      void fetchAllPostEngagements(res.posts.map((p) => p.slug)).then((liveMap) => {
+    void Promise.all([fetchPublishedPosts(), fetchAllPostEngagements([])]).then(
+      ([res, bulkEngagements]) => {
         if (!active) return;
-        setEngagementMap(liveMap);
-      });
-    });
+        setPosts(res.posts);
+        setSource(res.source);
+        setSyncing(false);
+        const merged: Record<string, PostEngagement> = { ...bulkEngagements };
+        for (const p of res.posts) {
+          merged[p.slug] = bulkEngagements[p.slug] ?? getPostEngagement(p.slug);
+        }
+        setEngagementMap(merged);
+      },
+    );
     return () => {
       active = false;
     };
@@ -639,11 +640,7 @@ export function WritingPage() {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  document
-                    .getElementById('writing-replies-panel')
-                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }}
+                onClick={() => setMobileRepliesOpen(true)}
                 className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-full border-2 border-[#2E3444] bg-[#121620] font-mono-data text-xs font-bold text-neo-cyan cursor-pointer"
               >
                 <MessageCircle className="h-4 w-4" />
@@ -652,6 +649,149 @@ export function WritingPage() {
             </div>
           </article>
         </div>
+
+        {/* Mobile Floating Mid-Read Pill (interact with likes & comments anytime while reading) */}
+        <div className="lg:hidden fixed bottom-20 right-3 z-30 flex items-center gap-1.5 rounded-full border-2 border-neo-cyan bg-[#101820]/95 px-2.5 py-1.5 shadow-[4px_4px_0_#050608] backdrop-blur-md">
+          <button
+            type="button"
+            onClick={() => void handleToggleLike(activePost.slug)}
+            aria-label={`Like post (${eng.likesCount})`}
+            aria-pressed={eng.liked}
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono-data text-[11px] font-extrabold transition-colors cursor-pointer ${
+              eng.liked
+                ? 'bg-neo-pink text-[#0B0D12]'
+                : 'bg-[#161E29] text-slate-200'
+            }`}
+          >
+            <Heart className={`h-3.5 w-3.5 ${eng.liked ? 'fill-[#0B0D12]' : ''}`} />
+            <span>{eng.likesCount}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileRepliesOpen(true)}
+            aria-label={`Open comments (${eng.comments.length})`}
+            className="inline-flex items-center gap-1 rounded-full bg-neo-yellow px-2.5 py-1 font-mono-data text-[11px] font-extrabold text-[#0B0D12] cursor-pointer"
+          >
+            <MessageCircle className="h-3.5 w-3.5" />
+            <span>{eng.comments.length}</span>
+          </button>
+        </div>
+
+        {/* Mobile Mid-Read Slide-Up Comments Drawer */}
+        {mobileRepliesOpen && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Post comments"
+            className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end bg-black/70 backdrop-blur-sm"
+            onClick={() => setMobileRepliesOpen(false)}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="max-h-[82vh] w-full overflow-y-auto rounded-t-[28px] border-t-2 border-x-2 border-neo-cyan bg-[#0f131d] p-4 pb-8 space-y-4 shadow-[0_-8px_30px_rgba(0,0,0,0.8)]"
+            >
+              <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                <div className="flex items-center gap-2">
+                  <MessageCircle className="h-4 w-4 text-neo-cyan" />
+                  <span className="font-display text-base text-ink">
+                    Replies ({eng.comments.length})
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileRepliesOpen(false)}
+                  aria-label="Close comments drawer"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#2E3444] bg-[#141923] text-slate-200 cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <form
+                onSubmit={(e) => void handleAddComment(e, activePost.slug)}
+                className="space-y-2.5 rounded-2xl border border-[#2E3444] bg-[#121620] p-3.5"
+              >
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    required
+                    maxLength={60}
+                    value={commentAuthor}
+                    onChange={(e) => setCommentAuthor(e.target.value)}
+                    placeholder="Your name *"
+                    aria-label="Your name"
+                    className="flex-1 rounded-xl border border-[#2E3444] bg-[#0B0E14] px-3 py-1.5 font-mono-data text-xs text-ink placeholder:text-slate-500 focus:border-neo-yellow focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!commentAuthor.trim() || !commentText.trim()}
+                    className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-neo-yellow text-[#0B0D12] border border-[#050608] font-mono-data text-xs font-extrabold disabled:opacity-45 cursor-pointer"
+                  >
+                    <Send className="h-3 w-3" />
+                    Reply
+                  </button>
+                </div>
+                <textarea
+                  rows={2}
+                  required
+                  maxLength={280}
+                  value={commentText}
+                  onChange={(e) => setCommentText(e.target.value)}
+                  placeholder="Share a thought while reading…"
+                  aria-label="Reply text"
+                  className="w-full rounded-xl border border-[#2E3444] bg-[#0B0E14] px-3 py-1.5 font-mono-data text-xs text-ink placeholder:text-slate-500 focus:border-neo-yellow focus:outline-none"
+                />
+              </form>
+
+              {eng.comments.length === 0 ? (
+                <p className="py-4 text-center font-mono-data text-xs text-ink-soft">
+                  No replies yet — start the conversation above.
+                </p>
+              ) : (
+                <ul className="space-y-2.5">
+                  {eng.comments.map((c, cIdx) => {
+                    const isOwn = myReplyIds.includes(c.id);
+                    const canDelete = isOwn || Boolean(adminToken);
+                    const { mood, text } = extractMoodShapeAndText(c.text, cIdx);
+                    const moodMeta = MOOD_META[mood];
+                    return (
+                      <li
+                        key={c.id}
+                        className="rounded-2xl border border-[#2E3444] bg-[#121620] p-3 space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2 font-mono-data text-[11px]">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span
+                              className="h-6 w-6 shrink-0 rounded-full border border-[#050608] flex items-center justify-center"
+                              style={{ backgroundColor: moodMeta.bg }}
+                            >
+                              <MoodSvg mood={mood} size={14} />
+                            </span>
+                            <span className="font-bold text-neo-cyan truncate">{c.author}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {canDelete && (
+                              <button
+                                type="button"
+                                onClick={() => void handleDeleteReply(activePost.slug, c.id)}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-neo-pink/15 border border-neo-pink/60 text-[10px] font-bold text-neo-pink cursor-pointer"
+                              >
+                                <Trash2 className="h-2.5 w-2.5" />
+                                Del
+                              </button>
+                            )}
+                            <span className="text-slate-500">{c.createdAt.slice(0, 10)}</span>
+                          </div>
+                        </div>
+                        <p className="text-xs text-slate-200">{text}</p>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -670,7 +810,7 @@ export function WritingPage() {
               Build Stream
             </h1>
             <p className="font-mono-data text-[10px] text-slate-400 mt-0.5">
-              @Satyam543p · {posts.length} dispatch{posts.length === 1 ? '' : 'es'} ({source})
+              @Satyam543p · {posts.length} dispatch{posts.length === 1 ? '' : 'es'} ({syncing ? 'syncing…' : source})
             </p>
           </div>
         </div>

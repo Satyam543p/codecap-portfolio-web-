@@ -18,9 +18,7 @@ export function prefetchRoute(path: string): void {
 
   switch (path) {
     case '/writing': {
-      void fetchPublishedPosts().then((res) =>
-        fetchAllPostEngagements(res.posts.map((p) => p.slug)),
-      );
+      void Promise.all([fetchPublishedPosts(), fetchAllPostEngagements([])]);
       break;
     }
     case '/contact': {

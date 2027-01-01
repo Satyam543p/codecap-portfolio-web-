@@ -201,10 +201,45 @@ export async function fetchPostEngagement(slug: string): Promise<PostEngagement>
 export async function fetchAllPostEngagements(
   slugs: string[],
 ): Promise<Record<string, PostEngagement>> {
-  const entries = await Promise.all(
-    slugs.map(async (slug) => [slug, await fetchPostEngagement(slug)] as const),
-  );
-  return Object.fromEntries(entries);
+  const base = getApiBaseUrl();
+  const fallback: Record<string, PostEngagement> = {};
+  for (const slug of slugs) {
+    fallback[slug] = getPostEngagement(slug);
+  }
+  if (!base) return fallback;
+
+  try {
+    const res = await fetch(`${base}/api/v1/posts/engagements`, {
+      headers: { Accept: 'application/json' },
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const bulk = (await res.json()) as Record<
+      string,
+      { likesCount: number; comments: PostComment[] }
+    >;
+    const allLocal = loadAll();
+    const result: Record<string, PostEngagement> = {};
+    const allSlugs = new Set([...slugs, ...Object.keys(bulk)]);
+    for (const slug of allSlugs) {
+      const local = fallback[slug] ?? getPostEngagement(slug);
+      const remote = bulk[slug];
+      if (remote) {
+        const merged: PostEngagement = {
+          liked: local.liked,
+          likesCount: remote.likesCount,
+          comments: remote.comments,
+        };
+        allLocal[slug] = merged;
+        result[slug] = merged;
+      } else {
+        result[slug] = { liked: local.liked, likesCount: 0, comments: [] };
+      }
+    }
+    saveAll(allLocal);
+    return result;
+  } catch {
+    return fallback;
+  }
 }
 
 export async function togglePostLikeRemote(slug: string): Promise<PostEngagement> {
