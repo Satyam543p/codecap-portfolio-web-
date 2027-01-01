@@ -149,13 +149,31 @@ export async function fetchPortfolioContent(): Promise<PortfolioContentBundle> {
   }
 }
 
+const POSTS_CACHE_KEY = 'codecap-posts-cache-v1';
 let cachedPosts: { posts: Post[]; source: 'api' | 'static' } | null = null;
+
+function readCachedPosts(): { posts: Post[]; source: 'api' | 'static' } | null {
+  if (cachedPosts) return cachedPosts;
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(POSTS_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = z.array(PostSchema).safeParse(JSON.parse(raw));
+    if (parsed.success && parsed.data.length > 0) {
+      cachedPosts = { posts: parsed.data, source: 'api' };
+      return cachedPosts;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+}
 
 export function getInitialPosts(): {
   posts: Post[];
   source: 'api' | 'static';
 } {
-  return cachedPosts ?? { posts: STATIC_POSTS, source: 'static' };
+  return readCachedPosts() ?? { posts: STATIC_POSTS, source: 'static' };
 }
 
 export function invalidatePostsCache(): void {
@@ -176,6 +194,13 @@ export async function fetchPublishedPosts(): Promise<{
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const posts = z.array(PostSchema).parse(await res.json());
     cachedPosts = { posts, source: 'api' };
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(POSTS_CACHE_KEY, JSON.stringify(posts));
+      } catch {
+        // ignore storage errors
+      }
+    }
     return cachedPosts;
   } catch {
     return { posts: STATIC_POSTS, source: 'static' };

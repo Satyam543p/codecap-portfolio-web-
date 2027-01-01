@@ -9,6 +9,8 @@ import { NotFoundPage } from './app/NotFoundPage';
 import { WorkPage } from './app/WorkPage';
 import { WritingPage } from './app/WritingPage';
 import { projects, type Project } from './content';
+import { fetchPublishedPosts } from './content/adapters/contentClient';
+import { fetchAllPostEngagements } from './content/adapters/postEngagement';
 import { useAgentStore } from './features/agent/store';
 
 const AdminPage = lazy(() =>
@@ -20,6 +22,17 @@ function ScrollToTop() {
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, [pathname]);
+  return null;
+}
+
+function BackgroundWarmup() {
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void fetchPublishedPosts();
+      void fetchAllPostEngagements([]);
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, []);
   return null;
 }
 
@@ -66,6 +79,7 @@ function AppRoutes() {
       onAskProject={handleAskProject}
     >
       <ScrollToTop />
+      <BackgroundWarmup />
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route
