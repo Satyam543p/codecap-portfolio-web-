@@ -330,9 +330,11 @@ function writeSessionNotes(notes: GuestbookEntry[]): void {
 }
 
 export function GuestbookWall() {
+  const initialCached = getInitialGuestbook();
   const [entries, setEntries] = useState<GuestbookEntry[]>(
-    () => getInitialGuestbook()?.entries ?? [],
+    () => initialCached?.entries ?? [],
   );
+  const [loadingNotes, setLoadingNotes] = useState(() => !initialCached);
   const [sessionNotes, setSessionNotes] = useState<GuestbookEntry[]>(() => readSessionNotes());
   const [author, setAuthor] = useState('');
   const [handleOrSite, setHandleOrSite] = useState('');
@@ -350,11 +352,24 @@ export function GuestbookWall() {
 
   useEffect(() => {
     let active = true;
-    void fetchGuestbook().then((res) => {
-      if (active) setEntries(res.entries);
-    });
+    let retryTimer: number | undefined;
+    const load = (attempt = 0) => {
+      void fetchGuestbook().then((res) => {
+        if (!active) return;
+        if (res.entries.length > 0) {
+          setEntries(res.entries);
+          setLoadingNotes(false);
+        } else if (attempt === 0) {
+          retryTimer = window.setTimeout(() => load(1), 2500);
+        } else {
+          setLoadingNotes(false);
+        }
+      });
+    };
+    load(0);
     return () => {
       active = false;
+      if (retryTimer !== undefined) window.clearTimeout(retryTimer);
     };
   }, []);
 
@@ -654,6 +669,19 @@ export function GuestbookWall() {
 
         {/* Right: Connected Sculptural Commit Stream */}
         <ul className="lg:col-span-7 relative border-l-2 border-[#2E3444] pl-4 sm:pl-7 space-y-4 sm:space-y-6 ml-2 sm:ml-3">
+          {loadingNotes && combinedEntries.length === 0 && (
+            <>
+              {[0, 1].map((n) => (
+                <li
+                  key={`skel-${n}`}
+                  className="rounded-[24px] border-2 border-[#2E3444] bg-[#0f131d] p-4 sm:p-5 space-y-2.5 animate-pulse"
+                >
+                  <div className="h-4 w-40 rounded bg-white/10" />
+                  <div className="h-4 w-3/4 rounded bg-white/5" />
+                </li>
+              ))}
+            </>
+          )}
           {combinedEntries.map((entry, idx) => {
             const { mood: entryMood, shape: shapeKey, text } = extractMoodShapeAndText(
               entry.message,

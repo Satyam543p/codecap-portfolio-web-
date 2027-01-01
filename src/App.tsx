@@ -9,7 +9,7 @@ import { NotFoundPage } from './app/NotFoundPage';
 import { WorkPage } from './app/WorkPage';
 import { WritingPage } from './app/WritingPage';
 import { projects, type Project } from './content';
-import { fetchPublishedPosts } from './content/adapters/contentClient';
+import { fetchGuestbook, fetchPublishedPosts } from './content/adapters/contentClient';
 import { fetchAllPostEngagements } from './content/adapters/postEngagement';
 import { useAgentStore } from './features/agent/store';
 
@@ -30,6 +30,7 @@ function BackgroundWarmup() {
     const timer = window.setTimeout(() => {
       void fetchPublishedPosts();
       void fetchAllPostEngagements([]);
+      void fetchGuestbook();
     }, 800);
     return () => window.clearTimeout(timer);
   }, []);
