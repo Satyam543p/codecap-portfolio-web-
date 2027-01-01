@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   fetchPortfolioContent,
+  getInitialPortfolioContent,
   type PortfolioContentBundle,
 } from './adapters/contentClient';
-import { projects as staticProjects } from './index';
-import { profile as staticProfile } from './profile';
-import { timeline as staticTimeline } from './timeline';
 
 const CONTENT_UPDATED_EVENT = 'codecap:content-updated';
 let cachedBundle: PortfolioContentBundle | null = null;
@@ -20,12 +18,7 @@ export function notifyPortfolioContentUpdated(): void {
 export function usePortfolioContent(): PortfolioContentBundle {
   const [bundle, setBundle] = useState<PortfolioContentBundle>(() => {
     if (cachedBundle) return cachedBundle;
-    return {
-      profile: staticProfile,
-      projects: staticProjects,
-      timeline: staticTimeline,
-      source: 'static',
-    };
+    return getInitialPortfolioContent();
   });
 
   const refresh = useCallback(() => {

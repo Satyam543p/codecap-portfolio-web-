@@ -258,8 +258,22 @@ export function WritingPage() {
   }, [posts, activeTag, dateFilter, exactDate]);
 
   const handleToggleLike = async (slug: string) => {
-    const updated = await togglePostLikeRemote(slug);
-    setEngagementMap((prev) => ({ ...prev, [slug]: updated }));
+    const prevEng = engagementMap[slug] ?? { liked: false, likesCount: 0, comments: [] };
+    const nextLiked = !prevEng.liked;
+    setEngagementMap((prev) => ({
+      ...prev,
+      [slug]: {
+        ...prevEng,
+        liked: nextLiked,
+        likesCount: Math.max(0, prevEng.likesCount + (nextLiked ? 1 : -1)),
+      },
+    }));
+    try {
+      const updated = await togglePostLikeRemote(slug);
+      setEngagementMap((prev) => ({ ...prev, [slug]: updated }));
+    } catch {
+      setEngagementMap((prev) => ({ ...prev, [slug]: prevEng }));
+    }
   };
 
   const handleAddComment = async (e: FormEvent, slug: string) => {
@@ -878,7 +892,21 @@ export function WritingPage() {
       </header>
 
       {/* Staggered Sculptural Cutout Cards */}
-      {filteredPosts.length === 0 ? (
+      {syncing && posts.length === 0 ? (
+        <div className="flex flex-col gap-8 pt-2" aria-busy="true" aria-label="Loading dispatches">
+          {[0, 1].map((n) => (
+            <div
+              key={n}
+              className="w-full lg:w-[76%] rounded-[28px] border-2 border-[#2E3444] bg-[#0f131d] p-6 sm:p-8 space-y-4 animate-pulse"
+            >
+              <div className="h-4 w-32 rounded bg-white/10" />
+              <div className="h-7 w-3/4 rounded bg-white/10" />
+              <div className="h-32 w-full rounded-2xl bg-white/5" />
+              <div className="h-4 w-2/3 rounded bg-white/10" />
+            </div>
+          ))}
+        </div>
+      ) : filteredPosts.length === 0 ? (
         <div className="mx-auto max-w-md rounded-[32px] border-2 border-[#2E3444] bg-[#121620] p-8 text-center space-y-3 shadow-[5px_5px_0_#050608]">
           <p className="font-mono-data text-xs text-slate-300">
             No dispatches match{' '}

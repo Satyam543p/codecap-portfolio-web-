@@ -121,15 +121,32 @@ const ContentBundleSchema = z.object({
   timeline: z.array(TimelineEntrySchema),
 });
 
+const CONTENT_CACHE_KEY = 'codecap-content-cache-v1';
+
+export function getInitialPortfolioContent(): PortfolioContentBundle {
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = window.localStorage.getItem(CONTENT_CACHE_KEY);
+      if (raw) {
+        const parsed = ContentBundleSchema.safeParse(JSON.parse(raw));
+        if (parsed.success) return { ...parsed.data, source: 'api' };
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+  return {
+    profile: staticProfile,
+    projects: staticProjects,
+    timeline: staticTimeline,
+    source: 'static',
+  };
+}
+
 export async function fetchPortfolioContent(): Promise<PortfolioContentBundle> {
   const base = getApiBaseUrl();
   if (!base) {
-    return {
-      profile: staticProfile,
-      projects: staticProjects,
-      timeline: staticTimeline,
-      source: 'static',
-    };
+    return getInitialPortfolioContent();
   }
 
   try {
@@ -138,14 +155,16 @@ export async function fetchPortfolioContent(): Promise<PortfolioContentBundle> {
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const parsed = ContentBundleSchema.parse(await res.json());
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(CONTENT_CACHE_KEY, JSON.stringify(parsed));
+      } catch {
+        // ignore storage errors
+      }
+    }
     return { ...parsed, source: 'api' };
   } catch {
-    return {
-      profile: staticProfile,
-      projects: staticProjects,
-      timeline: staticTimeline,
-      source: 'static',
-    };
+    return getInitialPortfolioContent();
   }
 }
 
@@ -173,7 +192,10 @@ export function getInitialPosts(): {
   posts: Post[];
   source: 'api' | 'static';
 } {
-  return readCachedPosts() ?? { posts: STATIC_POSTS, source: 'static' };
+  const cached = readCachedPosts();
+  if (cached) return cached;
+  if (getApiBaseUrl()) return { posts: [], source: 'api' };
+  return { posts: STATIC_POSTS, source: 'static' };
 }
 
 export function invalidatePostsCache(): void {
@@ -203,17 +225,33 @@ export async function fetchPublishedPosts(): Promise<{
     }
     return cachedPosts;
   } catch {
-    return { posts: STATIC_POSTS, source: 'static' };
+    return readCachedPosts() ?? { posts: [], source: 'api' };
   }
 }
 
+const GUESTBOOK_CACHE_KEY = 'codecap-guestbook-cache-v1';
 let cachedGuestbook: { entries: GuestbookEntry[]; source: 'api' | 'static' } | null = null;
 
 export function getInitialGuestbook(): {
   entries: GuestbookEntry[];
   source: 'api' | 'static';
 } | null {
-  return cachedGuestbook;
+  if (cachedGuestbook) return cachedGuestbook;
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = window.localStorage.getItem(GUESTBOOK_CACHE_KEY);
+      if (raw) {
+        const parsed = z.array(GuestbookEntrySchema).safeParse(JSON.parse(raw));
+        if (parsed.success) {
+          cachedGuestbook = { entries: parsed.data, source: 'api' };
+          return cachedGuestbook;
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+  return null;
 }
 
 export async function fetchGuestbook(): Promise<{
@@ -231,9 +269,16 @@ export async function fetchGuestbook(): Promise<{
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const entries = z.array(GuestbookEntrySchema).parse(await res.json());
     cachedGuestbook = { entries, source: 'api' };
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(GUESTBOOK_CACHE_KEY, JSON.stringify(entries));
+      } catch {
+        // ignore storage errors
+      }
+    }
     return cachedGuestbook;
   } catch {
-    return { entries: STATIC_GUESTBOOK, source: 'static' };
+    return getInitialGuestbook() ?? { entries: [], source: 'api' };
   }
 }
 

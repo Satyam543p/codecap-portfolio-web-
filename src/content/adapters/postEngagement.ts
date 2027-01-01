@@ -32,38 +32,7 @@ function saveAll(map: EngagementMap): void {
   writeStorage(STORAGE_KEY, JSON.stringify(map));
 }
 
-const DEFAULT_ENGAGEMENT: EngagementMap = {
-  'building-gateconsole': {
-    liked: false,
-    likesCount: 14,
-    comments: [
-      {
-        id: 'c-seed-1',
-        author: 'Rohan Verma',
-        text: '[bolt|dino] Keyboard-first drills saved me so much time during GATE prep!',
-        createdAt: '2026-01-18T11:00:00Z',
-      },
-      {
-        id: 'c-seed-2',
-        author: 'Ananya Roy',
-        text: '[bug|leaf] Love how clean the timer state stays without page reloads.',
-        createdAt: '2026-01-21T16:30:00Z',
-      },
-    ],
-  },
-  'visualizing-langgraph-flows': {
-    liked: false,
-    likesCount: 19,
-    comments: [
-      {
-        id: 'c-seed-3',
-        author: 'Priya Sharma',
-        text: '[alien|ticket] Typed state transitions + retry nodes make debugging agents 10x easier.',
-        createdAt: '2026-02-03T09:15:00Z',
-      },
-    ],
-  },
-};
+const DEFAULT_ENGAGEMENT: EngagementMap = {};
 
 export function getPostEngagement(slug: string): PostEngagement {
   const all = loadAll();
@@ -243,26 +212,30 @@ export async function fetchAllPostEngagements(
 }
 
 export async function togglePostLikeRemote(slug: string): Promise<PostEngagement> {
-  const optimistic = togglePostLike(slug);
   const base = getApiBaseUrl();
-  if (!base) return optimistic;
+  if (!base) return togglePostLike(slug);
 
-  try {
-    const res = await fetch(`${base}/api/v1/posts/${encodeURIComponent(slug)}/like`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ delta: optimistic.liked ? 1 : -1 }),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = (await res.json()) as { likesCount: number };
-    const synced: PostEngagement = { ...optimistic, likesCount: data.likesCount };
-    const all = loadAll();
-    all[slug] = synced;
-    saveAll(all);
-    return synced;
-  } catch {
-    return optimistic;
+  const current = getPostEngagement(slug);
+  const nextLiked = !current.liked;
+
+  const res = await fetch(`${base}/api/v1/posts/${encodeURIComponent(slug)}/like`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ delta: nextLiked ? 1 : -1 }),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to update like (HTTP ${res.status})`);
   }
+  const data = (await res.json()) as { likesCount: number };
+  const synced: PostEngagement = {
+    ...current,
+    liked: nextLiked,
+    likesCount: data.likesCount,
+  };
+  const all = loadAll();
+  all[slug] = synced;
+  saveAll(all);
+  return synced;
 }
 
 export async function addPostCommentRemote(
