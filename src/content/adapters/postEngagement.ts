@@ -258,6 +258,43 @@ export async function addPostCommentRemote(
   return synced;
 }
 
+export function deletePostComment(slug: string, commentId: string): PostEngagement {
+  const all = loadAll();
+  const current =
+    all[slug] ??
+    DEFAULT_ENGAGEMENT[slug] ?? { liked: false, likesCount: 0, comments: [] };
+  const next: PostEngagement = {
+    ...current,
+    comments: current.comments.filter((c) => c.id !== commentId),
+  };
+  all[slug] = next;
+  saveAll(all);
+  return next;
+}
+
+export async function deletePostCommentRemote(
+  slug: string,
+  commentId: string,
+  adminToken?: string,
+): Promise<PostEngagement> {
+  const base = getApiBaseUrl();
+  if (!base) return deletePostComment(slug, commentId);
+
+  const path = adminToken
+    ? `/api/v1/admin/posts/${encodeURIComponent(slug)}/comments/${encodeURIComponent(commentId)}`
+    : `/api/v1/posts/${encodeURIComponent(slug)}/comments/${encodeURIComponent(commentId)}`;
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (adminToken) {
+    headers.Authorization = `Bearer ${adminToken}`;
+  }
+
+  const res = await fetch(`${base}${path}`, { method: 'DELETE', headers });
+  if (!res.ok && res.status !== 404) {
+    throw new Error(`Failed to delete comment (HTTP ${res.status})`);
+  }
+  return deletePostComment(slug, commentId);
+}
+
 export async function editPostCommentRemote(
   slug: string,
   commentId: string,

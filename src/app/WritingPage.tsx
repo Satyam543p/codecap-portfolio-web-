@@ -8,6 +8,7 @@ import {
   Pencil,
   Send,
   Sparkles,
+  Trash2,
   X,
   Zap,
 } from 'lucide-react';
@@ -17,6 +18,7 @@ import { WritingCoverVisual } from '../components/ui/WritingCoverVisual';
 import { fetchPublishedPosts, getInitialPosts } from '../content/adapters/contentClient';
 import {
   addPostCommentRemote,
+  deletePostCommentRemote,
   editPostCommentRemote,
   fetchAllPostEngagements,
   getPostEngagement,
@@ -202,6 +204,13 @@ export function WritingPage() {
   });
   const [editingReplyId, setEditingReplyId] = useState<string | null>(null);
   const [editingReplyText, setEditingReplyText] = useState('');
+  const [adminToken] = useState<string>(() => {
+    try {
+      return window.sessionStorage.getItem('codecap-admin-token') ?? '';
+    } catch {
+      return '';
+    }
+  });
 
   useEffect(() => {
     let active = true;
@@ -291,6 +300,25 @@ export function WritingPage() {
     setEditingReplyText('');
   };
 
+  const handleDeleteReply = async (slug: string, commentId: string) => {
+    const isOwn = myReplyIds.includes(commentId);
+    const updated = await deletePostCommentRemote(
+      slug,
+      commentId,
+      isOwn ? undefined : adminToken || undefined,
+    );
+    setEngagementMap((prev) => ({ ...prev, [slug]: updated }));
+    if (isOwn) {
+      const nextIds = myReplyIds.filter((id) => id !== commentId);
+      setMyReplyIds(nextIds);
+      try {
+        window.sessionStorage.setItem('codecap-my-writing-replies', JSON.stringify(nextIds));
+      } catch {
+        // ignore storage errors
+      }
+    }
+  };
+
   // Special Reading Experience: Split-Zine Spread (Left Sticky Engagement Totem + Right Sculptural Reading Sheet)
   if (activePost) {
     const minutes = estimateReadMinutes(activePost.bodyMarkdown);
@@ -312,9 +340,12 @@ export function WritingPage() {
         </button>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-          {/* Left Sticky Totem: Author + Like + Live Replies */}
-          <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-5">
-            <div className="rounded-tl-[36px] rounded-br-[36px] rounded-tr-[14px] rounded-bl-[14px] border-2 border-neo-cyan bg-[#101820] p-6 shadow-[5px_5px_0_#22D3EE] space-y-5">
+          {/* Left Sticky Totem (Independent scroll on desktop; below post on mobile like LinkedIn) */}
+          <aside
+            id="writing-replies-panel"
+            className="order-2 lg:order-1 lg:col-span-4 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-2 space-y-5"
+          >
+            <div className="hidden lg:block rounded-tl-[36px] rounded-br-[36px] rounded-tr-[14px] rounded-bl-[14px] border-2 border-neo-cyan bg-[#101820] p-6 shadow-[5px_5px_0_#22D3EE] space-y-5">
               <div className="flex items-center gap-3">
                 <div className="h-11 w-11 rounded-2xl -rotate-6 bg-neo-yellow text-[#0B0D12] border-2 border-[#050608] shadow-[3px_3px_0_#050608] flex items-center justify-center font-mono-data text-xs font-black">
                   SP
@@ -466,7 +497,8 @@ export function WritingPage() {
             {eng.comments.length > 0 && (
               <ul className="space-y-3">
                 {eng.comments.map((c, cIdx) => {
-                  const canEdit = myReplyIds.includes(c.id);
+                  const isOwn = myReplyIds.includes(c.id);
+                  const canDelete = isOwn || Boolean(adminToken);
                   const isEditingThis = editingReplyId === c.id;
                   const { mood, shape, text } = extractMoodShapeAndText(c.text, cIdx);
                   const shapeStyle = CHAT_SHAPES[shape];
@@ -487,8 +519,8 @@ export function WritingPage() {
                           </span>
                           <span className="font-bold text-neo-cyan truncate">{c.author}</span>
                         </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          {canEdit && !isEditingThis && (
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {isOwn && !isEditingThis && (
                             <button
                               type="button"
                               onClick={() => {
@@ -499,6 +531,17 @@ export function WritingPage() {
                             >
                               <Pencil className="h-2.5 w-2.5" aria-hidden="true" />
                               Edit
+                            </button>
+                          )}
+                          {canDelete && !isEditingThis && (
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteReply(activePost.slug, c.id)}
+                              aria-label="Delete reply"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-neo-pink/15 border border-neo-pink/60 text-[10px] font-bold text-neo-pink hover:bg-neo-pink hover:text-[#0B0D12] transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="h-2.5 w-2.5" aria-hidden="true" />
+                              Del
                             </button>
                           )}
                           <span className="text-slate-500">{c.createdAt.slice(0, 10)}</span>
@@ -541,8 +584,8 @@ export function WritingPage() {
             )}
           </aside>
 
-          {/* Right Wide-Margin Sculptural Reading Zine */}
-          <article className="lg:col-span-8 rounded-[24px] sm:rounded-[36px] sm:rounded-tl-md border-2 border-neo-yellow bg-[#0f131d] p-4 sm:p-11 shadow-[-6px_-6px_16px_rgba(255,255,255,0.03),12px_12px_28px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.06)] space-y-6 sm:space-y-8">
+          {/* Right Wide-Margin Sculptural Reading Zine (First on mobile like LinkedIn) */}
+          <article className="order-1 lg:order-2 lg:col-span-8 rounded-[24px] sm:rounded-[36px] sm:rounded-tl-md border-2 border-neo-yellow bg-[#0f131d] p-4 sm:p-11 shadow-[-6px_-6px_16px_rgba(255,255,255,0.03),12px_12px_28px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.06)] space-y-6 sm:space-y-8">
             <header className="space-y-3 sm:space-y-4 border-b-2 border-[#2E3444] pb-5 sm:pb-6">
               <div className="font-mono-data text-xs font-bold text-neo-yellow">
                 ESSAY // {activePost.readTimeOverride || `${minutes} MIN READ`}
@@ -578,6 +621,35 @@ export function WritingPage() {
             )}
 
             <MarkdownRenderer markdown={activePost.bodyMarkdown} />
+
+            {/* Mobile LinkedIn-style Engagement Bar directly below post */}
+            <div className="lg:hidden flex items-center justify-between gap-2 pt-4 border-t-2 border-[#2E3444]">
+              <button
+                type="button"
+                onClick={() => void handleToggleLike(activePost.slug)}
+                aria-pressed={eng.liked}
+                className={`flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-full border-2 font-mono-data text-xs font-extrabold transition-all cursor-pointer ${
+                  eng.liked
+                    ? 'bg-neo-pink text-[#0B0D12] border-[#050608] shadow-[2px_2px_0_#050608]'
+                    : 'bg-[#121620] text-slate-200 border-[#2E3444]'
+                }`}
+              >
+                <Heart className={`h-4 w-4 ${eng.liked ? 'fill-[#0B0D12]' : ''}`} />
+                <span>Like ({eng.likesCount})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  document
+                    .getElementById('writing-replies-panel')
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-full border-2 border-[#2E3444] bg-[#121620] font-mono-data text-xs font-bold text-neo-cyan cursor-pointer"
+              >
+                <MessageCircle className="h-4 w-4" />
+                <span>Comment ({eng.comments.length})</span>
+              </button>
+            </div>
           </article>
         </div>
       </div>
