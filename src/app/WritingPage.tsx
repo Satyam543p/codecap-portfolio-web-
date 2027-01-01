@@ -317,12 +317,15 @@ export function WritingPage() {
 
   const handleDeleteReply = async (slug: string, commentId: string) => {
     const isOwn = myReplyIds.includes(commentId);
-    const updated = await deletePostCommentRemote(
-      slug,
-      commentId,
-      isOwn ? undefined : adminToken || undefined,
-    );
-    setEngagementMap((prev) => ({ ...prev, [slug]: updated }));
+    const prevEng = engagementMap[slug] ?? { liked: false, likesCount: 0, comments: [] };
+    // Optimistic immediate removal (0ms UI)
+    setEngagementMap((prev) => ({
+      ...prev,
+      [slug]: {
+        ...prevEng,
+        comments: prevEng.comments.filter((c) => c.id !== commentId),
+      },
+    }));
     if (isOwn) {
       const nextIds = myReplyIds.filter((id) => id !== commentId);
       setMyReplyIds(nextIds);
@@ -331,6 +334,17 @@ export function WritingPage() {
       } catch {
         // ignore storage errors
       }
+    }
+    try {
+      const updated = await deletePostCommentRemote(
+        slug,
+        commentId,
+        isOwn ? undefined : adminToken || undefined,
+      );
+      setEngagementMap((prev) => ({ ...prev, [slug]: updated }));
+    } catch {
+      // Roll back if delete failed
+      setEngagementMap((prev) => ({ ...prev, [slug]: prevEng }));
     }
   };
 

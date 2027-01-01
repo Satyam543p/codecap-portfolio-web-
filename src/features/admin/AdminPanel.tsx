@@ -57,6 +57,7 @@ import {
 
 const SESSION_TOKEN_KEY = 'codecap-admin-token';
 const SESSION_API_URL_KEY = 'codecap-admin-api-url';
+const SESSION_SNAPSHOT_KEY = 'codecap-admin-snapshot-v1';
 
 type AdminTab = 'profile' | 'projects' | 'timeline' | 'posts' | 'guestbook';
 
@@ -167,10 +168,28 @@ export function AdminPanel() {
   const loadAll = useCallback(
     async (activeToken: string, activeApiUrl: string) => {
       if (!activeToken) return;
-      setLoading(true);
+      let hasCached = false;
+      const cachedRaw = readSession(SESSION_SNAPSHOT_KEY);
+      if (cachedRaw) {
+        try {
+          const cached = JSON.parse(cachedRaw) as Awaited<ReturnType<typeof fetchAdminSnapshot>>;
+          setProfile(cached.content.profile);
+          setSavedProfileJson(JSON.stringify(cached.content.profile));
+          setProfileHighlightsText((cached.content.profile.highlights ?? []).join(', '));
+          setProjects(cached.content.projects);
+          setTimeline(cached.content.timeline);
+          setPosts(cached.posts);
+          setGuestbook(cached.guestbook);
+          hasCached = true;
+        } catch {
+          // ignore corrupt cache
+        }
+      }
+      if (!hasCached) setLoading(true);
       setBanner(null);
       try {
         const snap = await fetchAdminSnapshot(activeToken, activeApiUrl);
+        writeSession(SESSION_SNAPSHOT_KEY, JSON.stringify(snap));
         setProfile(snap.content.profile);
         setSavedProfileJson(JSON.stringify(snap.content.profile));
         setProfileHighlightsText((snap.content.profile.highlights ?? []).join(', '));
