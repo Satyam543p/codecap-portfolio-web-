@@ -1,9 +1,9 @@
-import { Command, Sparkles, Zap } from 'lucide-react';
+import { Command, Sparkles } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { prefetchRoute } from '../../lib/prefetch';
 
 export interface TopBarProps {
-  onOpenArcade: () => void;
+  onOpenArcade?: () => void;
   onOpenAgent: () => void;
   onOpenCommand: () => void;
 }
@@ -17,7 +17,6 @@ const NAV_LINKS = [
 ];
 
 export function TopBar({
-  onOpenArcade,
   onOpenAgent,
   onOpenCommand,
 }: TopBarProps) {
@@ -73,18 +72,6 @@ export function TopBar({
 
         {/* Right Island: Tactile Interactive Tools Cluster */}
         <div className="pointer-events-auto flex items-center gap-1.5 md:gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={onOpenArcade}
-            onMouseEnter={() => prefetchRoute('/arcade')}
-            onFocus={() => prefetchRoute('/arcade')}
-            aria-label="Play Code Blaster arcade game"
-            className="inline-flex items-center gap-1 md:gap-1.5 px-2.5 md:px-3 py-1.5 md:py-2 rounded-full bg-[#121620]/90 backdrop-blur-md text-ink border-2 border-neo-cyan shadow-[2px_2px_0_#22D3EE] md:shadow-[3px_3px_0_#22D3EE] font-mono-data text-[11px] md:text-xs font-bold hover:-translate-y-0.5 active:translate-y-0.5 transition-transform duration-100 cursor-pointer whitespace-nowrap"
-          >
-            <Zap className="h-3.5 w-3.5 text-neo-cyan" aria-hidden="true" />
-            <span>ARCADE</span>
-          </button>
-
           <button
             type="button"
             onClick={onOpenAgent}

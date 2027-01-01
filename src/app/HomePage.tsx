@@ -403,7 +403,7 @@ export function HomePage() {
             <button
               type="button"
               onClick={() => void sendToAgent('What is your engineering role and experience?', { section: 'main' })}
-              className="text-left rounded-[22px_8px_24px_12px] sm:rounded-[38px_10px_44px_22px] border-2 border-neo-yellow bg-[#121620] shadow-[3px_3px_0_#FFD43B] sm:shadow-[5px_5px_0_#FFD43B] p-3 sm:p-5 space-y-1.5 sm:space-y-2 lg:-rotate-3 hover:rotate-0 hover:-translate-y-1 transition-all cursor-pointer"
+              className="text-left rounded-[22px_8px_24px_12px] sm:rounded-[38px_10px_44px_22px] border-2 border-neo-yellow/80 bg-[#121620] shadow-[2px_2px_0_rgba(255,212,59,0.55)] sm:shadow-[4px_4px_0_rgba(255,212,59,0.55)] p-3 sm:p-5 space-y-1.5 sm:space-y-2 lg:-rotate-3 hover:rotate-0 hover:-translate-y-1 transition-all cursor-pointer"
             >
               <div className="flex items-center justify-between gap-1 text-[9px] sm:text-[10px] font-bold text-neo-yellow border-b border-white/10 pb-1 sm:pb-1.5">
                 <span className="inline-flex items-center gap-1 truncate">
@@ -421,7 +421,7 @@ export function HomePage() {
             <button
               type="button"
               onClick={() => void sendToAgent('What are you currently focused on building?', { section: 'main' })}
-              className="text-left rounded-[10px_24px_12px_24px] sm:rounded-[12px_48px_16px_48px] border-2 border-neo-cyan bg-[#121620] shadow-[3px_3px_0_#22D3EE] sm:shadow-[5px_5px_0_#22D3EE] p-3 sm:p-5 space-y-1.5 sm:space-y-2 lg:rotate-2 hover:rotate-0 hover:-translate-y-1 transition-all cursor-pointer"
+              className="text-left rounded-[10px_24px_12px_24px] sm:rounded-[12px_48px_16px_48px] border-2 border-neo-cyan/80 bg-[#121620] shadow-[2px_2px_0_rgba(34,211,238,0.55)] sm:shadow-[4px_4px_0_rgba(34,211,238,0.55)] p-3 sm:p-5 space-y-1.5 sm:space-y-2 lg:rotate-2 hover:rotate-0 hover:-translate-y-1 transition-all cursor-pointer"
             >
               <div className="flex items-center justify-between gap-1 text-[9px] sm:text-[10px] font-bold text-neo-cyan border-b border-white/10 pb-1 sm:pb-1.5">
                 <span className="inline-flex items-center gap-1 truncate">
@@ -590,7 +590,7 @@ export function HomePage() {
             <button
               type="button"
               onClick={() => void sendToAgent('Where are you based and are you available?', { section: 'main' })}
-              className="text-left rounded-[24px_10px_24px_10px] sm:rounded-[48px_14px_48px_14px] border-2 border-neo-pink bg-[#121620] shadow-[3px_3px_0_#FF4D8D] sm:shadow-[5px_5px_0_#FF4D8D] p-3 sm:p-5 space-y-1.5 sm:space-y-2 lg:rotate-3 hover:rotate-0 hover:-translate-y-1 transition-all cursor-pointer"
+              className="text-left rounded-[24px_10px_24px_10px] sm:rounded-[48px_14px_48px_14px] border-2 border-neo-pink/80 bg-[#121620] shadow-[2px_2px_0_rgba(255,77,141,0.55)] sm:shadow-[4px_4px_0_rgba(255,77,141,0.55)] p-3 sm:p-5 space-y-1.5 sm:space-y-2 lg:rotate-3 hover:rotate-0 hover:-translate-y-1 transition-all cursor-pointer"
             >
               <div className="flex items-center justify-between gap-1 text-[9px] sm:text-[10px] font-bold text-neo-pink border-b border-white/10 pb-1 sm:pb-1.5">
                 <span className="inline-flex items-center gap-1 truncate">
@@ -608,7 +608,7 @@ export function HomePage() {
             <button
               type="button"
               onClick={() => void sendToAgent('Tell me about your B.Tech CSE education and timeline', { section: 'main' })}
-              className="text-left rounded-[12px_24px_22px_8px] sm:rounded-[20px_44px_38px_10px] border-2 border-neo-lime bg-[#121620] shadow-[3px_3px_0_#4ADE80] sm:shadow-[5px_5px_0_#4ADE80] p-3 sm:p-5 space-y-1.5 sm:space-y-2 lg:-rotate-2 hover:rotate-0 hover:-translate-y-1 transition-all cursor-pointer"
+              className="text-left rounded-[12px_24px_22px_8px] sm:rounded-[20px_44px_38px_10px] border-2 border-neo-lime/80 bg-[#121620] shadow-[2px_2px_0_rgba(74,222,128,0.55)] sm:shadow-[4px_4px_0_rgba(74,222,128,0.55)] p-3 sm:p-5 space-y-1.5 sm:space-y-2 lg:-rotate-2 hover:rotate-0 hover:-translate-y-1 transition-all cursor-pointer"
             >
               <div className="flex items-center justify-between gap-1 text-[9px] sm:text-[10px] font-bold text-neo-lime border-b border-white/10 pb-1 sm:pb-1.5">
                 <span className="inline-flex items-center gap-1 truncate">

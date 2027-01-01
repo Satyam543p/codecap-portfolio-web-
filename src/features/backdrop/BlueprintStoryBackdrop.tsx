@@ -206,7 +206,7 @@ export function BlueprintStoryBackdrop({
       {/* Vibrant Cursor Spotlight Aura */}
       <div
         data-cursor-aura
-        className="hidden md:block absolute top-0 left-0 h-[480px] w-[480px] rounded-full blur-3xl opacity-[0.14]"
+        className="hidden md:block absolute top-0 left-0 h-[480px] w-[480px] rounded-full blur-3xl opacity-[0.10]"
         style={{
           background:
             'radial-gradient(circle, #FFD43B 0%, #FF4D8D 38%, #22D3EE 68%, transparent 80%)',
@@ -216,7 +216,7 @@ export function BlueprintStoryBackdrop({
       {/* Kinetic Outlined Display Watermark Bands */}
       <div
         data-kinetic-band="a"
-        className="hidden md:block absolute top-[24vh] -left-[12vw] whitespace-nowrap font-display text-[clamp(72px,11vw,160px)] font-extrabold tracking-tight opacity-[0.10] select-none"
+        className="hidden md:block absolute top-[24vh] -left-[12vw] whitespace-nowrap font-display text-[clamp(72px,11vw,160px)] font-extrabold tracking-tight opacity-[0.07] select-none"
         style={{
           color: 'transparent',
           WebkitTextStroke: '2px #FFD43B',
@@ -227,7 +227,7 @@ export function BlueprintStoryBackdrop({
 
       <div
         data-kinetic-band="b"
-        className="hidden md:block absolute top-[64vh] -left-[14vw] whitespace-nowrap font-display text-[clamp(72px,11vw,160px)] font-extrabold tracking-tight opacity-[0.09] select-none"
+        className="hidden md:block absolute top-[64vh] -left-[14vw] whitespace-nowrap font-display text-[clamp(72px,11vw,160px)] font-extrabold tracking-tight opacity-[0.06] select-none"
         style={{
           color: 'transparent',
           WebkitTextStroke: '2px #22D3EE',
@@ -239,7 +239,7 @@ export function BlueprintStoryBackdrop({
       {/* Visible Rotating Orbital Rings */}
       <div
         data-orbital-ring
-        className="hidden lg:block absolute top-20 right-[4%] w-64 h-64 opacity-[0.26] text-neo-yellow"
+        className="hidden lg:block absolute top-20 right-[4%] w-64 h-64 opacity-[0.18] text-neo-yellow"
       >
         <svg viewBox="0 0 200 200" className="w-full h-full">
           <circle
@@ -267,7 +267,7 @@ export function BlueprintStoryBackdrop({
 
       <div
         data-orbital-ring
-        className="hidden lg:block absolute bottom-20 left-[3%] w-60 h-60 opacity-[0.22] text-neo-pink"
+        className="hidden lg:block absolute bottom-20 left-[3%] w-60 h-60 opacity-[0.15] text-neo-pink"
       >
         <svg viewBox="0 0 200 200" className="w-full h-full">
           <circle

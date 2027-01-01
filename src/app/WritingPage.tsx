@@ -47,19 +47,19 @@ const SCULPTURAL_SHAPES = [
   },
   {
     wrapper: 'w-[88%] sm:w-[82%] self-end rotate-1 lg:w-[58%] lg:self-end lg:rotate-2 lg:hover:rotate-0 transition-transform duration-200',
-    card: 'rounded-tl-[32px] rounded-br-[32px] rounded-tr-[12px] rounded-bl-[12px] sm:rounded-tl-[44px] sm:rounded-br-[44px] sm:rounded-tr-[14px] sm:rounded-bl-[14px] bg-[#0f131d] border-2 border-neo-cyan shadow-[-4px_-4px_12px_rgba(255,255,255,0.03),8px_8px_22px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.06)]',
+    card: 'rounded-tl-[32px] rounded-br-[32px] rounded-tr-[12px] rounded-bl-[12px] sm:rounded-tl-[44px] sm:rounded-br-[44px] sm:rounded-tr-[14px] sm:rounded-bl-[14px] bg-[#0f131d] border-2 border-neo-cyan/80 shadow-[-4px_-4px_12px_rgba(255,255,255,0.03),6px_6px_18px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.06)]',
     badge: 'bg-neo-cyan text-[#0B0D12]',
     accent: 'text-neo-cyan',
   },
   {
     wrapper: 'w-[88%] sm:w-[82%] self-start ml-2 -rotate-1 lg:w-[58%] lg:self-start lg:ml-8 lg:-rotate-2 lg:hover:rotate-0 transition-transform duration-200',
-    card: 'rounded-t-[30px] rounded-b-[14px] sm:rounded-t-[40px] sm:rounded-b-[18px] bg-[#0f131d] border-2 border-neo-pink shadow-[-4px_-4px_12px_rgba(255,255,255,0.03),8px_8px_22px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.06)]',
+    card: 'rounded-t-[30px] rounded-b-[14px] sm:rounded-t-[40px] sm:rounded-b-[18px] bg-[#0f131d] border-2 border-neo-pink/80 shadow-[-4px_-4px_12px_rgba(255,255,255,0.03),6px_6px_18px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.06)]',
     badge: 'bg-neo-pink text-[#0B0D12]',
     accent: 'text-neo-pink',
   },
   {
     wrapper: 'w-[88%] sm:w-[82%] self-end mr-2 rotate-1 lg:w-[58%] lg:self-end lg:mr-8 lg:rotate-2 lg:hover:rotate-0 transition-transform duration-200',
-    card: 'rounded-tr-[32px] rounded-bl-[32px] rounded-tl-[12px] rounded-br-[12px] sm:rounded-tr-[44px] sm:rounded-bl-[44px] sm:rounded-tl-[14px] sm:rounded-br-[14px] bg-[#0f131d] border-2 border-neo-lime shadow-[-4px_-4px_12px_rgba(255,255,255,0.03),8px_8px_22px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.06)]',
+    card: 'rounded-tr-[32px] rounded-bl-[32px] rounded-tl-[12px] rounded-br-[12px] sm:rounded-tr-[44px] sm:rounded-bl-[44px] sm:rounded-tl-[14px] sm:rounded-br-[14px] bg-[#0f131d] border-2 border-neo-lime/80 shadow-[-4px_-4px_12px_rgba(255,255,255,0.03),6px_6px_18px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.06)]',
     badge: 'bg-neo-lime text-[#0B0D12]',
     accent: 'text-neo-lime',
   },
@@ -1002,7 +1002,7 @@ export function WritingPage() {
                       {post.title}
                     </h2>
                     <WritingCoverVisual post={post} compact />
-                    <p className="rounded-xl bg-[#0D1018] border border-black/40 shadow-[inset_4px_4px_10px_rgba(0,0,0,0.85),inset_-3px_-3px_8px_rgba(255,255,255,0.04)] px-3.5 py-2.5 text-sm leading-relaxed text-slate-200 line-clamp-2">
+                    <p className="rounded-xl bg-[#0D1018] border border-black/40 shadow-[inset_4px_4px_10px_rgba(0,0,0,0.85),inset_-3px_-3px_8px_rgba(255,255,255,0.04)] px-3.5 py-3 text-sm leading-[1.6] text-slate-200 line-clamp-3">
                       {post.summary}
                     </p>
                   </button>

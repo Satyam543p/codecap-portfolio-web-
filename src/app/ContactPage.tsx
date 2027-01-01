@@ -150,7 +150,8 @@ export function ContactPage() {
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-neo-lime text-[#0B0D12] border-2 border-[#050608] shadow-[2px_2px_0_#050608] font-mono-data text-[11px] font-extrabold hover:-translate-y-0.5 active:translate-y-0.5 transition-transform cursor-pointer"
+                  aria-label="Copy email address"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-neo-lime hover:bg-[#6EE798] text-[#050608] border-2 border-[#050608] shadow-[2px_2px_0_#050608] font-mono-data text-[11px] font-black tracking-wide hover:-translate-y-0.5 active:translate-y-0.5 transition-all cursor-pointer"
                 >
                   {copied ? (
                     <>
@@ -188,16 +189,16 @@ export function ContactPage() {
             </div>
             <dl className="space-y-1.5 font-mono-data text-[11px]">
               <div className="flex justify-between gap-2">
-                <dt className="text-slate-400">DEGREE</dt>
-                <dd className="text-ink font-bold text-right">B.Tech CSE · {profile.gradYear}</dd>
+                <dt className="text-[#8b8b9e]">DEGREE</dt>
+                <dd className="text-white font-bold text-right">B.Tech CSE · {profile.gradYear}</dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-slate-400">COLLEGE</dt>
-                <dd className="text-ink font-bold text-right">GCE Gaya (BEU)</dd>
+                <dt className="text-[#8b8b9e]">COLLEGE</dt>
+                <dd className="text-white font-bold text-right">GCE Gaya (BEU)</dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-slate-400">SLA</dt>
-                <dd className="text-neo-lime font-bold text-right">&lt; 24h · IST</dd>
+                <dt className="text-[#8b8b9e]">SLA</dt>
+                <dd className="text-white font-bold text-right">&lt; 24h · IST</dd>
               </div>
             </dl>
           </div>

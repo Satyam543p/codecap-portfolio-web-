@@ -25,6 +25,25 @@ function ScrollToTop() {
   return null;
 }
 
+const ROUTE_TITLES: Record<string, string> = {
+  '/': 'Satyam Pandey — Full-Stack & AI Engineer',
+  '/work': 'Work & Case Files — Satyam Pandey',
+  '/journey': 'Journey & Timeline — Satyam Pandey',
+  '/writing': 'Writing & Dispatches — Satyam Pandey',
+  '/contact': 'Contact & Commit Wall — Satyam Pandey',
+  '/arcade': 'Code Blaster Arcade — Satyam Pandey',
+  '/admin': 'Portfolio CMS — Satyam Pandey',
+};
+
+function RouteTitleSync() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+    document.title = ROUTE_TITLES[normalized] ?? '404 — Satyam Pandey';
+  }, [pathname]);
+  return null;
+}
+
 function BackgroundWarmup() {
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -80,6 +99,7 @@ function AppRoutes() {
       onAskProject={handleAskProject}
     >
       <ScrollToTop />
+      <RouteTitleSync />
       <BackgroundWarmup />
       <Routes>
         <Route path="/" element={<HomePage />} />

@@ -197,7 +197,7 @@ export function WorkPage({ onInspectProject, onAskProject }: WorkPageProps) {
   return (
     <div className="space-y-12 pb-10">
       {/* Exhibition Header + Filter Strip */}
-      <header className="space-y-5">
+      <header className="space-y-5" data-virus-perch="SpotlightCase">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-2.5">
             <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-neo-pink text-[#0B0D12] border-2 border-[#050608] shadow-[3px_3px_0_#050608] font-mono-data text-xs font-black -rotate-1">
@@ -290,7 +290,6 @@ export function WorkPage({ onInspectProject, onAskProject }: WorkPageProps) {
                 <article
                   key={project.slug}
                   data-scroll-reveal
-                  data-virus-perch={idx === 0 ? 'SpotlightCase' : undefined}
                   className={`relative flex h-full flex-col justify-between border-2 p-2.5 sm:p-5 md:p-6 space-y-2.5 sm:space-y-4 transition-transform duration-200 hover:-translate-y-1.5 hover:rotate-0 ${
                     frame.cardClass
                   } ${tilt} ${idx % 3 === 1 ? 'lg:translate-y-4' : ''}`}

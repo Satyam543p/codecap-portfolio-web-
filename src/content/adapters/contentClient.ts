@@ -109,7 +109,7 @@ export function getApiBaseUrl(): string {
     }
     const host = window.location.hostname;
     if (host === 'localhost' || host === '127.0.0.1') {
-      return 'http://127.0.0.1:8000';
+      return `http://${host}:8000`;
     }
   }
   return '';
@@ -258,12 +258,12 @@ export async function fetchGuestbook(): Promise<{
   entries: GuestbookEntry[];
   source: 'api' | 'static';
 }> {
-  if (cachedGuestbook) return cachedGuestbook;
   const base = getApiBaseUrl();
   if (!base) return { entries: STATIC_GUESTBOOK, source: 'static' };
 
   try {
     const res = await fetch(`${base}/api/v1/guestbook`, {
+      cache: 'no-store',
       headers: { Accept: 'application/json' },
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);

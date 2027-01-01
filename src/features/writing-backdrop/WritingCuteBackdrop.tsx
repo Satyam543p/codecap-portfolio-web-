@@ -6,11 +6,12 @@ interface Particle {
   vx: number;
   vy: number;
   radius: number;
+  mass: number;
   color: string;
   alpha: number;
   life?: number;
   maxLife?: number;
-  kind: 'ambient' | 'burst';
+  kind: 'ambient' | 'burst' | 'impact';
   glyph?: string;
 }
 
@@ -128,17 +129,21 @@ export function WritingCuteBackdrop() {
     };
     resize();
 
-    const ambientCount = width < 768 ? 18 : 34;
-    const particles: Particle[] = Array.from({ length: ambientCount }).map((_, i) => ({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      vx: (Math.random() - 0.5) * 0.35,
-      vy: (Math.random() - 0.5) * 0.35,
-      radius: 1.8 + (i % 3) * 1.1,
-      color: COLORS[i % COLORS.length] ?? '#FFD43B',
-      alpha: 0.38 + Math.random() * 0.35,
-      kind: 'ambient',
-    }));
+    const ambientCount = width < 768 ? 14 : 22;
+    const particles: Particle[] = Array.from({ length: ambientCount }).map((_, i) => {
+      const radius = 2.2 + (i % 3) * 1.1;
+      return {
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.35,
+        vy: (Math.random() - 0.5) * 0.35,
+        radius,
+        mass: radius * radius,
+        color: COLORS[i % COLORS.length] ?? '#FFD43B',
+        alpha: 0.42 + Math.random() * 0.28,
+        kind: 'ambient',
+      };
+    });
 
     const pointer = { x: -9999, y: -9999 };
     let lastScrollY = window.scrollY;
@@ -183,6 +188,7 @@ export function WritingCuteBackdrop() {
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed - 0.6,
           radius: 3,
+          mass: 9,
           color: COLORS[i % COLORS.length] ?? '#FFD43B',
           alpha: 0.95,
           life: 0,
@@ -208,19 +214,40 @@ export function WritingCuteBackdrop() {
         const grad = ctx.createRadialGradient(
           pointer.x,
           pointer.y,
-          4,
+          3,
           pointer.x,
           pointer.y,
-          170,
+          190,
         );
-        grad.addColorStop(0, 'rgba(34, 211, 238, 0.08)');
+        grad.addColorStop(0, 'rgba(34, 211, 238, 0.16)');
+        grad.addColorStop(0.45, 'rgba(168, 85, 247, 0.06)');
         grad.addColorStop(1, 'rgba(34, 211, 238, 0)');
         ctx.fillStyle = grad;
-        ctx.fillRect(pointer.x - 170, pointer.y - 170, 340, 340);
+        ctx.fillRect(pointer.x - 190, pointer.y - 190, 380, 380);
       }
+
+      const ambientList: Particle[] = [];
 
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i]!;
+
+        if (p.kind === 'impact') {
+          p.life = (p.life ?? 0) + 1;
+          const progress = p.life / (p.maxLife ?? 18);
+          if (progress >= 1) {
+            particles.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius + progress * 14, 0, Math.PI * 2);
+          ctx.strokeStyle = p.color;
+          ctx.globalAlpha = (1 - progress) * 0.7;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.restore();
+          continue;
+        }
 
         if (p.kind === 'burst') {
           p.x += p.vx;
@@ -241,26 +268,100 @@ export function WritingCuteBackdrop() {
           continue;
         }
 
-        if (!reducedMotion) {
-          const dx = pointer.x - p.x;
-          const dy = pointer.y - p.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist > 18 && dist < 160) {
-            p.vx += (dx / dist) * 0.014;
-            p.vy += (dy / dist) * 0.014;
+        ambientList.push(p);
+      }
+
+      if (!reducedMotion) {
+        const MAX_SPEED = 1.6;
+
+        // 1. Calm gentle cursor pull & drift (non-distracting)
+        for (const p of ambientList) {
+          if (pointer.x > 0 && pointer.y > 0) {
+            const dx = pointer.x - p.x;
+            const dy = pointer.y - p.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 18 && dist < 160) {
+              p.vx += (dx / dist) * 0.014;
+              p.vy += (dy / dist) * 0.014;
+            }
           }
 
           p.vx *= 0.992;
           p.vy *= 0.992;
+          const speed = Math.hypot(p.vx, p.vy);
+          if (speed > MAX_SPEED) {
+            p.vx = (p.vx / speed) * MAX_SPEED;
+            p.vy = (p.vy / speed) * MAX_SPEED;
+          }
           p.x = (p.x + p.vx + width) % width;
           p.y = (p.y + p.vy + height) % height;
+        }
 
-          if (dist < 155) {
+        // 2. Elastic 2D collisions with conservation of momentum (m1*v1 + m2*v2)
+        const restitution = 0.96;
+        for (let i = 0; i < ambientList.length; i++) {
+          const a = ambientList[i]!;
+          for (let j = i + 1; j < ambientList.length; j++) {
+            const b = ambientList[j]!;
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const minDist = a.radius + b.radius;
+            const distSq = dx * dx + dy * dy;
+            if (distSq >= minDist * minDist || distSq === 0) continue;
+
+            const dist = Math.sqrt(distSq);
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const overlap = minDist - dist;
+            const invMassSum = 1 / a.mass + 1 / b.mass;
+
+            // Separate overlapping bodies proportionally to inverse mass
+            a.x -= nx * overlap * ((1 / a.mass) / invMassSum);
+            a.y -= ny * overlap * ((1 / a.mass) / invMassSum);
+            b.x += nx * overlap * ((1 / b.mass) / invMassSum);
+            b.y += ny * overlap * ((1 / b.mass) / invMassSum);
+
+            // Relative velocity along collision normal
+            const rvx = b.vx - a.vx;
+            const rvy = b.vy - a.vy;
+            const velAlongNormal = rvx * nx + rvy * ny;
+            if (velAlongNormal > 0) continue;
+
+            const impulse = (-(1 + restitution) * velAlongNormal) / invMassSum;
+            a.vx -= (impulse / a.mass) * nx;
+            a.vy -= (impulse / a.mass) * ny;
+            b.vx += (impulse / b.mass) * nx;
+            b.vy += (impulse / b.mass) * ny;
+
+            if (-velAlongNormal > 0.25 && particles.length < 55) {
+              particles.push({
+                x: (a.x * b.radius + b.x * a.radius) / minDist,
+                y: (a.y * b.radius + b.y * a.radius) / minDist,
+                vx: 0,
+                vy: 0,
+                radius: 2,
+                mass: 1,
+                color: a.mass >= b.mass ? a.color : b.color,
+                alpha: 0.65,
+                life: 0,
+                maxLife: 16,
+                kind: 'impact',
+              });
+            }
+          }
+        }
+      }
+
+      // 4. Render celestial bodies & cursor gravity tethers
+      for (const p of ambientList) {
+        if (!reducedMotion && pointer.x > 0 && pointer.y > 0) {
+          const dist = Math.hypot(pointer.x - p.x, pointer.y - p.y);
+          if (dist < 175) {
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
             ctx.lineTo(pointer.x, pointer.y);
             ctx.strokeStyle = p.color;
-            ctx.globalAlpha = (1 - dist / 155) * 0.35;
+            ctx.globalAlpha = (1 - dist / 175) * 0.4;
             ctx.lineWidth = 1;
             ctx.stroke();
           }
